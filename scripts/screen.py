@@ -1,0 +1,129 @@
+"""First pass without a project ledger. Findings are review candidates, never approval."""
+from collections import defaultdict
+from pathlib import Path
+import re
+import sys
+import json
+import math
+
+
+def drawing_pdf(path, supplements=()):
+    import pymupdf
+    issues = []
+    number = r"\d+(?:\.\d+)?"
+    companion = set()
+    for extra in supplements:
+        with pymupdf.open(str(extra)) as other:
+            for page in other:
+                texts = page.get_text().splitlines()
+                if not any(t.strip() for t in texts):
+                    issues.append(str(extra)+" 续图未提取到文字")
+                companion.update(int(t) for t in texts if re.fullmatch(r"[1-9]\d{0,2}",t.strip()))
+    with pymupdf.open(str(path)) as doc:
+        for index,page in enumerate(doc,1):
+            tag = f"第{index}页 "
+            lines = []
+            for block in page.get_text("dict",flags=0)["blocks"]:
+                for line in block.get("lines",[]):
+                    text = "".join(span["text"] for span in line["spans"]).strip()
+                    box = pymupdf.Rect(line["bbox"]) * page.rotation_matrix
+                    x = box.x0/page.rect.width
+                    y = (box.y0+box.y1)/(2*page.rect.height)
+                    if .025 < y < .975 and text:
+                        lines.append((text,x,y))
+            if not lines:
+                issues.append(tag+"无法提取文字，需核原图")
+                continue
+            columns = defaultdict(list)
+            for text,x,y in lines:
+                if re.fullmatch(r"[1-9]\d{0,2}",text):
+                    columns[round(x*100)].append((y,int(text)))
+            tables = set()
+            ids = set()
+            for col,values in columns.items():
+                values.sort()
+                start=0
+                for i in range(1,len(values)+1):
+                    if i==len(values) or abs(values[i][1]-values[i-1][1])!=1:
+                        if i-start>=5:
+                            tables.add(col)
+                            ids.update(v for y,v in values[start:i])
+                        start=i
+            isolated = {int(text) for text,x,y in lines if round(x*100) not in tables
+                        and re.fullmatch(r"[1-9]\d{0,2}",text)}
+            missing = sorted(ids-isolated)
+            found = sorted(set(missing) & companion)
+            if found:
+                issues.append(tag+"续图有同号数字，须核对引线指向 "+str(found))
+            missing = sorted(set(missing)-companion)
+            if missing:
+                issues.append(tag+"疑似明细序号缺独立指引，核对续图 "+str(missing))
+            direct=set()
+            for text,x,y in lines:
+                match=re.fullmatch(r"(?:\d+\s*[×xX])?\s*[φΦ⌀Ø]?\s*("+number+r")(?:\s*[A-Za-z]+\d+)?",text)
+                if match:
+                    direct.add(float(match[1]))
+            for text,x,y in lines:
+                keyword = re.search(r"直径|轴孔|槽宽|槽深|分布圆|中心距|键槽|孔底至槽底",text)
+                if not keyword:
+                    continue
+                if len(text)>130:
+                    continue
+                for n in re.findall(r"(?<![a-zA-Z\d.])"+number,text[keyword.start():]):
+                    if float(n)>0 and float(n) not in direct:
+                        issues.append(tag+"说明或表格数值未匹配独立尺寸 "+n+" ｜"+text[:72])
+    return sorted(set(issues))
+
+
+def drawing_dxf(path):
+    import ezdxf
+    doc=ezdxf.readfile(path)
+    issues=[]
+    dims=[e for layout in doc.layouts for e in layout.query("DIMENSION")]
+    if not dims:
+        issues.append("模型与布局无直接原生标注，复查块内对象及图种")
+    if not doc.query("TEXT MTEXT ATTRIB"):
+        issues.append("无常规可编辑文字对象，复查轮廓化和表格")
+    for dim in dims:
+        h=dim.dxf.handle
+        label=dim.dxf.text
+        if label and label.count("<>")!=1:
+            issues.append(h+" 尺寸文字被替换或隐藏")
+        layer=doc.layers.get(dim.dxf.layer)
+        if layer.is_off() or layer.is_frozen() or not layer.dxf.plot or dim.dxf.invisible:
+            issues.append(h+" 标注可能不可见或不打印")
+        if dim.dimtype not in (0,1,3,4):
+            continue
+        factor=dim.override().get("dimlfac",1.0)
+        if not math.isclose(factor,1):
+            issues.append(f"{h} 尺寸倍率 {factor:g}，需对照视图及模型单位")
+        if not dim.get_geometry_block():
+            issues.append(h+" 标注显示块缺失或为空")
+    return issues
+
+
+def screen(path):
+    ext=Path(path).suffix.lower()
+    if ext==".pdf":
+        return drawing_pdf(path)
+    if ext==".dxf":
+        return drawing_dxf(path)
+    raise ValueError("不支持该格式，请先导出可搜索工程图 PDF 或回读 DXF")
+
+
+if __name__=="__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("files",nargs="+")
+    parser.add_argument("--supplement",action="append",default=[])
+    args=parser.parse_args()
+    if args.supplement and (len(args.files)!=1 or Path(args.files[0]).suffix.lower()!=".pdf"):
+        parser.error("续图只能指定给单份主图 PDF")
+    result={}
+    for name in args.files:
+        try:
+            result[name]=drawing_pdf(name,args.supplement) if args.supplement else screen(name)
+        except Exception as exc:
+            result[name]=["无法检查 "+str(exc)]
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    sys.exit(int(any(result.values())))

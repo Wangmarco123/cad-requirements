@@ -40,7 +40,9 @@ def run(folder,mode):
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
   for obj in a["对象"]:
    row=result["核对"].get(k,{}).get(obj,{})
-   need(row.get("状态")=="通过" and row.get("位置","").strip() and row.get("证据","").strip(),k+" 未通过 "+obj)
+   if not (row.get("状态")=="通过" and row.get("位置","").strip() and row.get("证据","").strip()):
+    problems.append(k+" 未通过 "+obj+"（"+str(row.get("状态","缺状态"))+"，请核对状态、位置和证据）")
+    continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
    if obj in rules:
