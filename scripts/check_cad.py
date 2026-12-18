@@ -14,7 +14,13 @@ def check(plan,review,dwg,dxf,pdf):
         require(Path(path).stat().st_size and review['hash'][key]==digest(path), key+' 文件为空或已变更')
     data=json.loads(Path(plan).read_text(encoding='utf-8-sig'))
     doc=ezdxf.readfile(dxf)
+    from evidence import native_issues
     items=data['items']
+    if data.get("require_native",True):
+        errors.extend(native_issues(doc))
+        require(any(i["kind"]=="dim" for i in items),"应标图纸缺少原生尺寸检查项")
+    else:
+        require(data["require_native"] is False and data["exemption"].strip(),"免检须说明图种依据")
     ids=[i['id'] for i in items]
     rows=review['rows']
     require(data['drawing'].strip() and data['revision'].strip() and ids and len(ids)==len(set(ids)) and set(ids)==set(rows),'图号、版次或核对项不完整')
@@ -28,6 +34,7 @@ def check(plan,review,dwg,dxf,pdf):
         require(all(i[k].strip() for k in ['id','source','feature','requirement']) and row.get('status')=='通过' and all(row.get(k,'').strip() for k in ['view','evidence']),key+' 缺证据或未通过')
         kind=i['kind']
         if kind=='manual':continue
+        require(math.isfinite(i['factor']) and i['factor']>0 and math.isfinite(i['epsilon']) and i['epsilon']>=0 and math.isfinite(i['target']),key+' 换算或容差无效')
         obj=doc.entitydb.get(row.get('handle','').upper())
         if obj is None or not obj.is_alive or obj.get_layout() not in list(doc.layouts):
             errors.append(key+' 未找到直接位于模型或布局的图元');continue

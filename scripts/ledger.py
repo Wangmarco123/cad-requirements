@@ -32,13 +32,20 @@ def run(folder,mode):
  result=load(root/(files[-1].stem+".复核.json"))
  need(result["版本"]==version,"记录已变更，需重新检查")
  need(set(result["核对"])==set(active),"要求编号不匹配")
+ from evidence import segment_issues,pdf_issues
+ problems=segment_issues(active,result["核对"])
  for k,a in active.items():
+  rules=a.get("图面检查",{})
+  need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
   for obj in a["对象"]:
    row=result["核对"].get(k,{}).get(obj,{})
    need(row.get("状态")=="通过" and row.get("位置","").strip() and row.get("证据","").strip(),k+" 未通过 "+obj)
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if obj in rules:
+    problems.extend(k+" "+issue for issue in pdf_issues(path,rules[obj]))
+ need(not problems,"\n".join(problems))
  print("记录覆盖检查通过，工程判断仍须逐项实查")
 if __name__=="__main__":
  try:run(*sys.argv[1:])

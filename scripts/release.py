@@ -54,13 +54,18 @@ def release(mode,root,stage,out=None):
  if out:
   out=Path(out).resolve()
   need(stage not in out.parents and out.suffix.lower()=='.zip','请在暂存区外指定新 ZIP')
-  with out.open('xb') as stream:
+  with out.open('x+b') as stream:
    try:
     with zipfile.ZipFile(stream,'w',zipfile.ZIP_DEFLATED) as z:
      for p,name in files.items():
       data=p.read_bytes()
       need(hashlib.sha256(data).hexdigest()==paths[p],'打包时文件变化')
       z.writestr(name,data)
+    from archive_check import compare
+    stream.flush()
+    stream.seek(0)
+    issues=compare(stream,{name:paths[p] for p,name in files.items()})
+    need(not issues,str(issues))
    except BaseException:
     stream.close();out.unlink();raise
  print('核验完成，文件数',len(files))
