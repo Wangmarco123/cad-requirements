@@ -1,0 +1,3 @@
+interface:
+  display_name: "CAD 客户要求与逐图核查"
+  short_description: "自动归集客户历轮要求并核对二维图纸及三维模型的尺寸与结构"

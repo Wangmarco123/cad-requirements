@@ -1,0 +1,45 @@
+import json,sys,hashlib
+from pathlib import Path
+def load(p):return json.loads(p.read_text(encoding="utf-8-sig"))
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def need(v,msg):
+ if not v:raise ValueError(msg)
+def run(folder,mode):
+ root=Path(folder).resolve()
+ active={};seen=set();history=[]
+ files=sorted(root.glob("R[0-9][0-9][0-9][0-9].json"))
+ need(files,"没有项目要求")
+ for n,f in enumerate(files,1):
+  need(f.stem==f"R{n:04d}","缺少历史轮次")
+  d=load(f); history.append(sha(f))
+  need(d["来源"] and all(x.strip() for x in d["来源"]),"缺来源目录")
+  mapped=set()
+  for a in d["新增"]:
+   k=a["编号"]
+   need(k.strip() and k not in seen and a["来源"] in d["来源"] and a["要求"].strip() and a["对象"] and all(x.strip() for x in a["对象"]),"重复编号或信息不全 "+k)
+   active[k]=a;seen.add(k);mapped.add(a["来源"])
+  for k,a in d["变更"].items():
+   need(k in active and k not in [i["编号"] for i in d["新增"]] and a["依据"].strip() and a["来源"] in d["来源"] and (a["替代"]=="明确取消" or a["替代"] in [i["编号"] for i in d["新增"]]),"变更缺依据 "+k)
+   mapped.add(a["来源"]);del active[k]
+  for k,v in d.get("无新增",{}).items():
+   need(v.strip(),"无新增缺原因");mapped.add(k)
+  need(mapped==set(d["来源"]),"来源未逐项处理 "+f.name)
+ need(active,"没有有效要求")
+ version=hashlib.sha256(''.join(history).encode()).hexdigest()
+ print(json.dumps({"版本":version,"有效要求":active},ensure_ascii=False,indent=2))
+ if mode=="plan":return
+ need(mode=="verify","命令错误")
+ result=load(root/(files[-1].stem+".复核.json"))
+ need(result["版本"]==version,"记录已变更，需重新检查")
+ need(set(result["核对"])==set(active),"要求编号不匹配")
+ for k,a in active.items():
+  need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
+  for obj in a["对象"]:
+   row=result["核对"].get(k,{}).get(obj,{})
+   need(row.get("状态")=="通过" and row.get("位置","").strip() and row.get("证据","").strip(),k+" 未通过 "+obj)
+   path=Path(row["文件"])
+   need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+ print("记录覆盖检查通过，工程判断仍须逐项实查")
+if __name__=="__main__":
+ try:run(*sys.argv[1:])
+ except Exception as e:sys.exit("未通过 "+str(e))

@@ -1,0 +1,34 @@
+from pathlib import Path
+import sys,json,tempfile,subprocess,hashlib,zipfile
+import pymupdf as pdf
+script=Path(__file__).resolve().parent
+with tempfile.TemporaryDirectory() as tmp:
+ r=Path(tmp);stage=r/'stage';stage.mkdir()
+ def put(n,x):(r/n).write_text(json.dumps(x),encoding='utf8')
+ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+ put('R0001.json',dict(来源=['模拟'],新增=[dict(编号='A',来源='模拟',要求='模拟记录检查',对象=['图'])],变更={}))
+ v=json.loads(subprocess.check_output([sys.executable,'-X','utf8',str(script/'ledger.py'),str(r),'plan']))['版本']
+ src=r/'dummy.txt';src.write_text('test')
+ p=stage/'测试预览.pdf'
+ doc=pdf.open()
+ for _ in range(2):doc.new_page().insert_text((30,50),'TEST ONLY')
+ doc.save(p);doc.close()
+ row=dict(文件=str(p),摘要=sha(p),状态='通过',位置='模拟',证据='仅测试记录逻辑')
+ pages=[dict(页=i,图面='通过',水印='通过',证据='仅模拟记录，未验证视觉') for i in (1,2)]
+ refs=[dict(源图=str(src),摘要=sha(src),状态='通过',证据='模拟')]
+ data=dict(版本=v,用途='preview',核对={'A':{'图':row}},逐页={p.name:pages},源图核查=refs)
+ def test(title,expected):
+  put('R0001.复核.json',data);out=r/'test.zip'
+  a=subprocess.run([sys.executable,'-X','utf8',str(script/'release.py'),data['用途'],str(r),str(stage),str(out)],capture_output=True,encoding='utf8')
+  print(title,a.returncode,a.stderr.strip())
+  assert (a.returncode==0)==expected and out.exists()==expected
+  if expected:
+   with zipfile.ZipFile(out) as z:assert z.read(p.name)==p.read_bytes()
+   out.unlink()
+ test('双页模拟记录齐全',True)
+ pages[1]['水印']='未核';test('漏水印记录',False);pages[1]['水印']='通过'
+ page=pages.pop();test('漏第二页',False);pages.append(page)
+ data['源图核查']=[];test('漏源图',False);data['源图核查']=refs
+ extra=stage/'old.pdf';extra.write_bytes(b'test');test('混入旧件',False);extra.unlink()
+ data['用途']='final';p=p.rename(stage/'测试.pdf');row['文件']=str(p);test('正式记录',True)
+ row['状态']='未核';test('正式漏项',False)
