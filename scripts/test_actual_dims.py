@@ -14,6 +14,41 @@ class ActualDimensions(unittest.TestCase):
         self.assertTrue(ad.required({"要求":"孔槽定位","标注方式":"实际尺寸"}))
         self.assertFalse(ad.required({"要求":"施工图保留测量坐标表"}))
 
+    def test_direct_request(self):
+        for text in ["画图不要用坐标","不用坐标","全部换成实际尺寸","统一实际尺寸","禁止使用坐标"]:
+            self.assertTrue(ad.required({"要求":text}),text)
+        for text in ["不要用坐标系旋转","保留工程坐标","放样坐标表"]:
+            self.assertFalse(ad.required({"要求":text}),text)
+
+    def test_point_pairs(self):
+        for text in ["P1（-3.5，20）","孔心(10,15)","(20;30)"]:
+            self.assertTrue(ad.signals([text]),text)
+        self.assertFalse(ad.signals(["4×Ø8","45°","C2","X轴","(20)","Ø6H7"]))
+
+    def test_decimal_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"a.dxf"
+            doc=ezdxf.new()
+            doc.modelspace().add_text("(12,5)")
+            doc.saveas(p)
+            self.assertTrue(any("括号" in h for h in ad.review(p,{})))
+            proof={"实际尺寸复核":{"逗号小数核实":"主视右侧(12,5)复测长度12.5毫米"}}
+            self.assertFalse(any("括号" in h for h in ad.review(p,proof)))
+            doc.modelspace().add_text("P1(12,5)")
+            doc.saveas(p)
+            self.assertTrue(any("二维" in h for h in ad.review(p,proof)))
+
+    def test_nested_block(self):
+        doc=ezdxf.new()
+        a=doc.blocks.new("A")
+        a.add_ordinate_y_dim(feature_location=(4,8),offset=(1,3))
+        b=doc.blocks.new("B")
+        b.add_blockref("A",(0,0))
+        m=doc.modelspace()
+        self.assertFalse(list(ad.layout_signals(m)))
+        m.add_blockref("B",(1,2))
+        self.assertTrue(any("坐标标注" in h for h in ad.layout_signals(m)))
+
     def test_table(self):
         for cells in (["弧段三点坐标"], ["孔位坐标"], ["X","Y"], ["X / Y / Z"],
                       ["X=-2.0","Y=10"], ["(2，3，4)"], ["轴段端点","坐标"]):
