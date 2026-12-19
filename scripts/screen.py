@@ -172,6 +172,94 @@ def faceted_arcs(space, min_segments=6, max_step=31.0):
     return found
 
 
+def open_hatch_edges(space, tol=0.05, min_gap=1.0):
+    """Section-hatch boundaries that no visible line follows. A local section whose window clipped away
+    real edges (flange top, end face, washer bottom) leaves hatching that floats and bolts that stop short."""
+    from shapely.geometry import LineString
+    from shapely.strtree import STRtree
+    from ezdxf import path as ezpath
+    curves = []
+    for e in space.query("LINE LWPOLYLINE POLYLINE ARC CIRCLE ELLIPSE SPLINE"):
+        try:
+            pts = [(v.x, v.y) for v in ezpath.make_path(e).flattening(tol / 2)]
+        except Exception:
+            continue
+        if len(pts) >= 2:
+            curves.append(LineString(pts))
+    if not curves:
+        return []
+    tree = STRtree(curves)
+    found = []
+    for h in space.query("HATCH"):
+        if h.dxf.solid_fill:
+            continue
+        gap = 0.0
+        for bp in h.paths:
+            try:
+                pts = [(v.x, v.y) for v in ezpath.from_hatch_boundary_path(bp).flattening(tol / 2)]
+            except Exception:
+                continue
+            for a, b in zip(pts, pts[1:]):
+                seg = LineString([a, b])
+                n = max(1, int(seg.length / 0.5))
+                for k in range(n):
+                    p = seg.interpolate((k + 0.5) / n, normalized=True)
+                    if not any(curves[i].distance(p) <= tol for i in tree.query(p.buffer(tol))):
+                        gap += seg.length / n
+        if gap >= min_gap:
+            found.append((h.dxf.handle, round(gap, 1), h.dxf.layer))
+    return found
+
+
+def lines_in_hatch(doc, space, inset=0.2, dot=2.5):
+    """Thick visible outlines running inside a section-hatch region: another part overlaps the sectioned
+    part (interference, or a local section drawn over a bolt/plug)."""
+    from shapely.geometry import LineString, Polygon
+    from shapely.strtree import STRtree
+    from ezdxf import path as ezpath
+    def thick(e):
+        lw = e.dxf.lineweight
+        if lw is None or lw < 0:
+            lay = doc.layers.get(e.dxf.layer) if e.dxf.layer in doc.layers else None
+            lw = lay.dxf.lineweight if lay is not None else -3
+        return lw >= 35 or re.search(r"OUTLINE|粗实线|轮廓", e.dxf.layer, re.I)
+    regions = []
+    for h in space.query("HATCH"):
+        if h.dxf.solid_fill:
+            continue
+        area = None
+        for bp in h.paths:   # 奇偶规则：内环（孔）从外环中扣除
+            try:
+                pts = [(v.x, v.y) for v in ezpath.from_hatch_boundary_path(bp).flattening(0.02)]
+                poly = Polygon(pts).buffer(0)
+            except Exception:
+                continue
+            area = poly if area is None else area.symmetric_difference(poly)
+        if area is not None:
+            area = area.buffer(-inset)
+            if not area.is_empty:
+                regions.append((area, h.dxf.handle))
+    if not regions:
+        return []
+    tree = STRtree([r for r, _ in regions])
+    found = {}
+    for e in space.query("LINE LWPOLYLINE POLYLINE ARC CIRCLE"):
+        if not thick(e):
+            continue
+        try:
+            ln = LineString([(v.x, v.y) for v in ezpath.make_path(e).flattening(0.02)])
+        except Exception:
+            continue
+        x0, y0, x1, y1 = ln.bounds
+        if ln.is_closed and max(x1 - x0, y1 - y0) <= dot:   # 引线端点圆点等小记号
+            continue
+        for i in tree.query(ln):
+            part = ln.intersection(regions[i][0])
+            if part.length > 1.0:
+                found[(regions[i][1], e.dxf.handle)] = round(part.length, 1)
+    return [(h, eh, L) for (h, eh), L in found.items()]
+
+
 def drawing_dxf(path):
     import ezdxf
     doc=ezdxf.readfile(path)
@@ -183,6 +271,14 @@ def drawing_dxf(path):
     if faceted:
         sample="、".join(f"{h}/{lay} R≈{r:g}" for h,r,_,lay in faceted[:5])
         issues.append(f"{len(faceted)} 处圆或圆弧由直线段多段线拼成（如 {sample}），无圆心半径，半径、直径标注和圆心捕捉无法拾取，应输出 CIRCLE/ARC 或带凸度多段线")
+    loose=[f for layout in doc.layouts for f in open_hatch_edges(layout)]
+    if loose:
+        sample="、".join(f"{h} 缺 {g:g}" for h,g,_ in loose[:5])
+        issues.append(f"{len(loose)} 处剖面线区域边界没有轮廓线或波浪线（如 {sample}，单位同图形），局部剖窗口可能裁掉了真实轮廓，螺栓、孔壁与凸缘之间会断开")
+    inside=[f for layout in doc.layouts for f in lines_in_hatch(doc,layout)]
+    if inside:
+        sample="、".join(f"剖面 {h} 内有粗实线 {eh}（长 {L:g}）" for h,eh,L in inside[:5])
+        issues.append(f"{len(inside)} 处粗实线穿入剖面线区域（{sample}），可能是零件干涉或局部剖与螺栓、螺塞重叠，核对设计尺寸")
     dims=[e for layout in doc.layouts for e in layout.query("DIMENSION")]
     if not dims:
         issues.append("模型与布局无直接原生标注，复查块内对象及图种")

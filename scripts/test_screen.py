@@ -74,6 +74,31 @@ class Tests(unittest.TestCase):
         ok.add_lwpolyline([(i, (i % 2) * 0.5) for i in range(12)])
         self.assertFalse(screen.faceted_arcs(ok))
 
+    def test_open_hatch(self):
+        doc = ezdxf.new(setup=True)
+        msp = doc.modelspace()
+        h = msp.add_hatch()
+        h.set_pattern_fill("ANSI31", scale=1)
+        h.paths.add_polyline_path([(0, 0), (20, 0), (20, 10), (0, 10)], is_closed=True)
+        msp.add_lwpolyline([(0, 10), (0, 0), (20, 0), (20, 10)])
+        self.assertEqual(1, len(screen.open_hatch_edges(msp)))
+        msp.add_line((0, 10), (20, 10))
+        self.assertFalse(screen.open_hatch_edges(msp))
+
+    def test_line_in_hatch(self):
+        doc = ezdxf.new(setup=True)
+        doc.layers.add("OUTLINE", lineweight=50)
+        msp = doc.modelspace()
+        h = msp.add_hatch()
+        h.set_pattern_fill("ANSI31", scale=1)
+        h.paths.add_polyline_path([(0, 0), (20, 0), (20, 10), (0, 10)], is_closed=True)
+        msp.add_lwpolyline([(0, 0), (20, 0), (20, 10), (0, 10)], close=True, dxfattribs={"layer": "OUTLINE"})
+        h.paths.add_polyline_path([(8, 3), (12, 3), (12, 7), (8, 7)], is_closed=True, flags=16)
+        msp.add_lwpolyline([(8.5, 3.5), (11.5, 3.5), (11.5, 6.5), (8.5, 6.5)], close=True, dxfattribs={"layer": "OUTLINE"})
+        self.assertFalse(screen.lines_in_hatch(doc, msp))
+        msp.add_lwpolyline([(5, 6), (12, 6), (12, 14)], dxfattribs={"layer": "OUTLINE"})
+        self.assertEqual(1, len(screen.lines_in_hatch(doc, msp)))
+
     def test_review_note(self):
         path = self.pdf("review", [(80, 80, "待 确 认")])
         self.assertIn("审阅限制", str(screen.screen(path)))
