@@ -37,6 +37,8 @@ def drawing_pdf(path, supplements=(), required=()):
                     y = (box.y0+box.y1)/(2*page.rect.height)
                     if .025 < y < .975 and text:
                         lines.append((text,x,y))
+            from actual_dims import signals
+            issues.extend(tag+h+"，机械件核对实际尺寸，其他图种核对适用性" for h in signals(page.get_text().splitlines()))
             full = "".join(page.get_text().split())
             for phrase in ("待确认", "不得用于加工", "不得用于施工", "禁止用于加工", "禁止用于施工"):
                 if phrase in full:
@@ -265,6 +267,9 @@ def drawing_dxf(path):
     doc=ezdxf.readfile(path)
     from features import drawing
     issues=drawing(doc.modelspace())
+    from actual_dims import layout_signals
+    for space in doc.layouts:
+        issues.extend(space.name+" "+h+"，机械件核对实际尺寸，其他图种核对适用性" for h in layout_signals(space))
     # 轮廓化文字（免字库字形）的笔画允许是折线，按图层名排除
     textlike=re.compile(r"TEXT|GLYPH|FONT|文字|字形|字体",re.I)
     faceted=[f for layout in doc.layouts for f in faceted_arcs(layout) if not textlike.search(f[3])]

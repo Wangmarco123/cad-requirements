@@ -45,6 +45,9 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   from actual_dims import required,review
+   if required(a):
+    problems.extend(k+" "+obj+" "+msg for msg in review(path,row))
    if obj in rules:
     problems.extend(k+" "+issue for issue in pdf_issues(path,rules[obj]))
  need(not problems,"\n".join(problems))
