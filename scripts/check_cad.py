@@ -6,6 +6,19 @@ import ezdxf
 def digest(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
+FIT=r"[A-Za-z]{1,2}\d{1,2}(?:/[A-Za-z]{1,2}\d{1,2})?"
+def strip_suffix(label):
+    """去掉 <> 前后的常规附注：直径/半径/螺纹前缀、配合代号（H7、H7/k6）、±公差、上下偏差堆叠、数量前缀（4×）。
+    剩下的数字才算手填尺寸值。"""
+    t=label.replace('<>','\0')
+    t=re.sub(r'\\S[^;]*;','',t)                       # 上下偏差堆叠 \S+0.1^-0.2;
+    t=re.sub(r'(?:%%[pP]|±)\s*\d+(?:\.\d+)?','',t)       # ±0.036
+    t=re.sub(r'\(\s*[+-]?\d+(?:\.\d+)?\s*(?:/\s*[+-]?\d+(?:\.\d+)?)?\s*\)','',t)  # (+0.02/-0.01)
+    t=re.sub(r'(?<=\0)\s*'+FIT,'',t)                   # 紧跟尺寸值的配合或公差带代号
+    t=re.sub(r'^\s*\d+\s*[×xX]\s*','',t)                 # 4× 数量前缀
+    t=re.sub(r'(?:%%[cC]|[ØφΦ⌀]|\bR|\bM|\bSR|\bS[ØφΦ])(?=\0)','',t)
+    return t.replace('\0','')
+
 def check(plan,review,dwg,dxf,pdf):
     errors=[]
     def require(ok,msg):
@@ -41,7 +54,7 @@ def check(plan,review,dwg,dxf,pdf):
         typ=obj.dxftype()
         if kind=='dim' and typ=='DIMENSION' and obj.dimtype in (0,1,3,4):
             label=(obj.dxf.text or '').strip()
-            require(label=='<>' or (label.count('<>')==1 and not re.search('[0-9]',label)),key+' 标注被覆盖或隐藏')
+            require(label=='<>' or (label.count('<>')==1 and not re.search('[0-9]',strip_suffix(label))),key+' 标注被覆盖或隐藏')
             value=obj.get_measurement()
         elif kind=='diameter' and typ=='CIRCLE':value=obj.dxf.radius*2
         elif kind=='length' and typ=='LINE':value=obj.dxf.start.distance(obj.dxf.end)
