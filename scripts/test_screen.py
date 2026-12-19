@@ -52,6 +52,28 @@ class Tests(unittest.TestCase):
         self.assertIn("替换", issues)
         self.assertIn("不可见", issues)
 
+    def test_faceted_arc(self):
+        import math
+        doc = ezdxf.new(setup=True)
+        msp = doc.modelspace()
+        msp.add_lwpolyline([(50 + 20 * math.cos(math.radians(a)), 20 * math.sin(math.radians(a)))
+                            for a in range(0, 360, 10)], close=True)
+        found = screen.faceted_arcs(msp)
+        self.assertEqual(1, len(found))
+        self.assertAlmostEqual(20, found[0][1], places=2)
+        path = self.root / "arc.dxf"
+        doc.saveas(path)
+        self.assertIn("拼成", str(screen.screen(path)))
+        for e in msp:
+            e.dxf.layer = "TEXT_GLYPH"
+        doc.saveas(path)
+        self.assertNotIn("拼成", str(screen.screen(path)))
+        ok = ezdxf.new(setup=True).modelspace()
+        ok.add_circle((0, 0), 20)
+        ok.add_lwpolyline([(0, 0, 0, 0, 1), (10, 0), (10, 10), (0, 10), (0, 5), (3, 2)], format="xyseb")
+        ok.add_lwpolyline([(i, (i % 2) * 0.5) for i in range(12)])
+        self.assertFalse(screen.faceted_arcs(ok))
+
     def test_review_note(self):
         path = self.pdf("review", [(80, 80, "待 确 认")])
         self.assertIn("审阅限制", str(screen.screen(path)))
