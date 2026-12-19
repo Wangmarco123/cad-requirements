@@ -6,7 +6,7 @@ import unicodedata
 def required(item):
     text = re.sub(r"\s+", "", item["要求"]).replace("实际的尺寸","实际尺寸")
     return (item.get("标注方式") == "实际尺寸" or bool(re.search(
-        r"坐标.{0,12}(?:换|改|转).{0,8}实际尺寸|(?:禁止|不得|不用|不要)用?坐标(?:表|标注|尺寸|代替)|实际尺寸.{0,8}替代坐标", text)))
+        r"坐标.{0,12}(?:换|改|转).{0,8}实际尺寸|(?:禁止|不得|不用|不要|不准)(?:使?用|采用)?坐标(?:表|标注|尺寸|代替|替代|[，。；,;]|$)|实际尺寸.{0,8}替代坐标", text)))
 
 
 def signals(values):
@@ -23,6 +23,10 @@ def signals(values):
     if re.search(r"(?<![0-9])X[:=]?"+number+r"[,;|]?Y[:=]?"+number,text) or re.search(
             r"\("+number+","+number+","+number+r"\)",compact):
         hits.append("成组坐标值")
+    pair = r"\("+number+r","+number+r"\)"
+    if len(re.findall(pair,text))>=2 or re.search(
+            r"(?:[A-Z]\d*|孔心|圆心|起点|终点|点\d*)[:=]?"+pair,text):
+        hits.append("二维定位点列，核对是否以坐标代替尺寸")
     return hits
 
 
@@ -32,16 +36,30 @@ def layout_signals(space):
         return not e.dxf.get("invisible",0) and (layer is None or
             (not layer.is_off() and not layer.is_frozen() and layer.dxf.plot))
     values = []
-    for e in space.query("TEXT MTEXT INSERT DIMENSION"):
-        if not visible(e):
-            continue
-        if e.dxftype()=="DIMENSION":
-            if e.dimtype==6:
-                yield "坐标标注 "+e.dxf.handle
-        elif e.dxftype()=="INSERT":
-            values.extend(a.dxf.text for a in e.attribs if visible(a) and not a.is_invisible)
-        else:
-            values.append(e.plain_text())
+    visited = set()
+
+    def scan(layout, depth):
+        for e in layout.query("TEXT MTEXT INSERT DIMENSION"):
+            if not visible(e):
+                continue
+            if e.dxftype()=="DIMENSION":
+                if e.dimtype==6:
+                    yield "坐标标注 "+e.dxf.handle
+            elif e.dxftype()=="INSERT":
+                values.extend(a.dxf.text for a in e.attribs if visible(a) and not a.is_invisible)
+                name = e.dxf.name
+                if name in visited:
+                    continue
+                block = e.block()
+                if block is None or depth>=32 or block.block.dxf.flags & 12:
+                    yield "块 "+name+" 未展开，需原软件核对坐标与直接尺寸"
+                    continue
+                visited.add(name)
+                yield from scan(block, depth+1)
+            else:
+                values.append(e.plain_text())
+
+    yield from scan(space, 0)
     yield from signals(values)
 
 

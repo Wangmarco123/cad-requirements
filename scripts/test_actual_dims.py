@@ -9,6 +9,38 @@ import screen
 
 
 class ActualDimensions(unittest.TestCase):
+    def test_pairs(self):
+        self.assertTrue(ad.signals(["P1（-2，4.5）"]))
+        self.assertTrue(ad.signals(["(2,5)", "(6,7)"]))
+        self.assertFalse(ad.signals(["4×Ø8", "Ra 1.6", "R3", "2×45°", "(12)"]))
+        self.assertTrue(ad.required({"要求":"画图不要用坐标全部换成实际尺寸"}))
+
+    def test_nested(self):
+        doc=ezdxf.new()
+        inner=doc.blocks.new("DETAIL")
+        inner.add_text("孔心坐标")
+        inner.add_ordinate_x_dim(feature_location=(3,4),offset=(0,8))
+        outer=doc.blocks.new("VIEW")
+        outer.add_blockref("DETAIL",(0,0))
+        space=doc.modelspace()
+        self.assertFalse(list(ad.layout_signals(space)))
+        ref=space.add_blockref("VIEW",(10,10))
+        self.assertEqual(len(list(ad.layout_signals(space))),2)
+        ref.dxf.invisible=1
+        self.assertFalse(list(ad.layout_signals(space)))
+
+    def test_native(self):
+        doc=ezdxf.new(setup=True)
+        space=doc.modelspace()
+        space.add_linear_dim(base=(0,8),p1=(0,0),p2=(18,0)).render()
+        space.add_diameter_dim(center=(6,2),radius=2,angle=45).render()
+        self.assertFalse(list(ad.layout_signals(space)))
+
+    def test_short_request(self):
+        for text in ("不要用坐标","绘图不准使用坐标。","不要采用坐标替代尺寸"):
+            self.assertTrue(ad.required({"要求":text}))
+        self.assertFalse(ad.required({"要求":"不要用坐标系转换工具"}))
+
     def test_scope(self):
         self.assertTrue(ad.required({"要求":"坐标全换成那个实际的尺寸"}))
         self.assertTrue(ad.required({"要求":"孔槽定位","标注方式":"实际尺寸"}))
