@@ -1,3 +1,4 @@
+import re
 """Synthetic checks for geometry, drawings and release controls."""
 import json
 from pathlib import Path
@@ -18,6 +19,13 @@ except ImportError:
 
 
 class Tests(unittest.TestCase):
+    def test_label_suffix(self):
+        import check_cad
+        for ok in ["%%c<>H7/k6", "<>%%p0.036", "%%c<>k6", "4×%%c<>", "M<>", "R<>", "<>\\S+0.02^-0.01;"]:
+            self.assertFalse(re.search("[0-9]", check_cad.strip_suffix(ok)), ok)
+        for bad in ["<> 32", "%%c<>H7 40", "50<>"]:
+            self.assertTrue(re.search("[0-9]", check_cad.strip_suffix(bad)), bad)
+
     def test_dispatch(self):
         from dispatch import routes,run,CAD,VIS,MODEL,MOTION
         self.assertEqual(routes('a.PDF'),[CAD])
