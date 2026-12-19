@@ -7,7 +7,7 @@ import json
 import math
 
 
-def drawing_pdf(path, supplements=()):
+def drawing_pdf(path, supplements=(), required=()):
     import pymupdf
     issues = []
     number = r"\d+(?:\.\d+)?"
@@ -20,6 +20,12 @@ def drawing_pdf(path, supplements=()):
                     issues.append(str(extra)+" 续图未提取到文字")
                 companion.update(int(t) for t in texts if re.fullmatch(r"[1-9]\d{0,2}",t.strip()))
     with pymupdf.open(str(path)) as doc:
+        for page_no,token in required:
+            if not token.strip() or page_no<1 or page_no>len(doc):
+                raise ValueError("核实页码和必查内容")
+            pattern=r"(?<![\d.])"+r"\s*".join(map(re.escape,"".join(token.split())))+r"(?!\d)"
+            if not any(re.search(pattern,line) for line in doc[page_no-1].get_text().splitlines()):
+                issues.append(f"第{page_no}页 未找到必查文字 {token}，另核字形、位置及实测")
         for index,page in enumerate(doc,1):
             tag = f"第{index}页 "
             lines = []
@@ -71,6 +77,8 @@ def drawing_pdf(path, supplements=()):
             missing = sorted(set(missing)-companion)
             if missing:
                 issues.append(tag+"疑似明细序号缺独立指引，核对续图 "+str(missing))
+            if sum('=' in text or '＝' in text for text,x,y in lines)>=4:
+                issues.append(tag+'疑似计算页，公式与工程图尺寸须分开复核，以下数值只作线索')
             direct=set()
             for text,x,y in lines:
                 match=re.fullmatch(r"(?:\d+\s*[×xX])?\s*[φΦ⌀Ø]?\s*("+number+r")(?:\s*[A-Za-z]+\d+)?",text)
@@ -159,13 +167,16 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("files",nargs="+")
     parser.add_argument("--supplement",action="append",default=[])
+    parser.add_argument('--require-text',action='append',nargs=2,metavar=('PAGE','TOKEN'),default=[])
     args=parser.parse_args()
+    if args.require_text and (len(args.files)!=1 or Path(args.files[0]).suffix.lower()!='.pdf'):
+        parser.error('必查文字只用于单份 PDF')
     if args.supplement and (len(args.files)!=1 or Path(args.files[0]).suffix.lower()!=".pdf"):
         parser.error("续图只能指定给单份主图 PDF")
     result={}
     for name in args.files:
         try:
-            result[name]=drawing_pdf(name,args.supplement) if args.supplement else screen(name)
+            result[name]=drawing_pdf(name,args.supplement,[(int(i),t) for i,t in args.require_text]) if args.supplement or args.require_text else screen(name)
         except Exception as exc:
             result[name]=["无法检查 "+str(exc)]
     print(json.dumps(result,ensure_ascii=False,indent=2))

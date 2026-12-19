@@ -18,6 +18,44 @@ except ImportError:
 
 
 class Tests(unittest.TestCase):
+    def test_dispatch(self):
+        from dispatch import routes,run,CAD,VIS,MODEL,MOTION
+        self.assertEqual(routes('a.PDF'),[CAD])
+        self.assertEqual(routes('a.mp4'),[MOTION,VIS])
+        self.assertEqual(routes('a.blend'),[MODEL,MOTION,VIS])
+        self.assertFalse(routes('a.dwg'))
+        with tempfile.TemporaryDirectory() as d:
+            image=Path(d)/'a.png'
+            image.touch()
+            self.assertIn('未核',run(image,'总装图')[CAD])
+        self.assertIn('未核',run(__file__,'')['原软件'])
+
+    def test_calculation(self):
+        from screen import drawing_pdf
+        import pymupdf
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'calc.pdf'
+            with pymupdf.open() as doc:
+                page=doc.new_page()
+                for i in range(4):page.insert_text((90,90+i*30),'x=1')
+                doc.save(p)
+            self.assertIn('疑似计算页',str(drawing_pdf(p)))
+
+    def test_required(self):
+        import pymupdf
+        from screen import drawing_pdf
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'doc.pdf'
+            with pymupdf.open() as doc:
+                for text in ['145°','2:1  45°']:
+                    doc.new_page().insert_text((90,90),text)
+                doc.save(p)
+            def check(i):
+                return '未找到必查' in str(drawing_pdf(p,required=[(i,'45°')]))
+            self.assertTrue(check(1))
+            self.assertFalse(check(2))
+            with self.assertRaises(ValueError):check(3)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

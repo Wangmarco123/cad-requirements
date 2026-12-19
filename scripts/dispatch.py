@@ -1,0 +1,45 @@
+"""Dispatch offline screenings to sibling skills. Never approves a delivery."""
+import argparse,json,subprocess,sys
+from pathlib import Path
+
+CAD,VIS,MODEL,MOTION='cad-requirements','mechanical-visuals','3d-design-requirements','animation-requirements'
+
+def routes(path):
+    ext=Path(path).suffix.lower()
+    if ext in ('.pdf','.dxf'):return [CAD]
+    if ext in ('.step','.stp','.glb','.ply','.obj','.stl'):return [MODEL]
+    if ext in ('.avi','.mp4','.mkv','.mov','.webm','.m4v'):return [MOTION,VIS]
+    if ext=='.blend':return [MODEL,MOTION,VIS]
+    if ext in ('.png','.jpg','.jpeg','.webp'):return [VIS]
+    return []
+
+def run(path,brief):
+    root=Path(__file__).resolve().parents[2]
+    p=Path(path).resolve(strict=True)
+    if not p.is_file():raise ValueError('仅接收单个文件')
+    result={}
+    if routes(p)==[VIS] and any(x in brief for x in ('工程图','装配图','总装图','零件图','位移云图')):
+        return {CAD:{'未核':'疑似图纸或分析截图，先核原生对象及图种，不套用产品配色'}}
+    for name in routes(p):
+        script=root/name/'scripts'/{CAD:'screen.py',VIS:'choose.py'}.get(name,'audit.py')
+        if not script.is_file():
+            result[name]={'未核':'缺少相邻技能入口'}
+            continue
+        if name==VIS and not brief.strip():
+            result[name]={'未核':'缺用途，按原始资料补充，不从画面反推客户意图'}
+            continue
+        try:
+            task=subprocess.run([sys.executable,'-B','-X','utf8',str(script),brief if name==VIS else str(p)],capture_output=True,timeout=1800)
+            result[name]={'退出码':task.returncode,'初筛':json.loads(task.stdout or task.stderr)}
+        except (ValueError,OSError,subprocess.TimeoutExpired) as e:
+            result[name]={'未核':type(e).__name__}
+    return result or {'原软件':{'未核':'需原生回读或导出支持的副本'}}
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('file')
+    parser.add_argument('--brief',default='')
+    args=parser.parse_args()
+    result=run(args.file,args.brief)
+    print(json.dumps(result,ensure_ascii=False))
+    sys.exit(int(any(v.get('退出码',1) or (k==VIS and (not v['初筛'].get('建议') or v['初筛'].get('需语义复核'))) for k,v in result.items())))
