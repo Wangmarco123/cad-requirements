@@ -32,3 +32,20 @@ with tempfile.TemporaryDirectory() as tmp:
  extra=stage/'old.pdf';extra.write_bytes(b'test');test('混入旧件',False);extra.unlink()
  data['用途']='final';p=p.rename(stage/'测试.pdf');row['文件']=str(p);test('正式记录',True)
  row['状态']='未核';test('正式漏项',False)
+
+ row['状态']='通过'
+ old=p.read_bytes()
+ doc=pdf.open()
+ doc.new_page().insert_text((30,50),'直径 87',fontname='china-s')
+ p.write_bytes(doc.tobytes());doc.close();row['摘要']=sha(p)
+ test('正式初筛未处理',False)
+ from screen import screen
+ results=screen(p)
+ assert len(results)==1
+ data['初筛']={sha(p):{results[0]:dict(状态='已复核',位置='模拟',依据='测试',实测='验证记录关联')}}
+ test('初筛记录绑定',True)
+ data['用途']='preview'
+ p=p.rename(stage/'测试预览.pdf');row['文件']=str(p)
+ pages.pop()
+ data['初筛']={}
+ test('预览初筛未处理',False)

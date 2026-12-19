@@ -23,7 +23,9 @@ def release(mode,root,stage,out=None):
   need(f.suffix.lower() not in {'.md','.markdown','.zip','.rar','.7z','.bak','.tmp'},'交付区含旧包或内部文件')
   files[f.resolve()]=f.relative_to(stage).as_posix()
  need(files and set(files)==set(paths),'暂存文件与复核清单不一致')
+ from preflight import enforce
  for p in files:
+  enforce(p,review)
   if mode=='preview':
    need(p.suffix.lower() in ('.pdf','.png') and '预览' in p.stem,'预览须为带预览标识的 PDF 或 PNG')
    import pymupdf as fitz
@@ -39,6 +41,8 @@ def release(mode,root,stage,out=None):
   audits=review['逐图'][files[p]]
   need(isinstance(audits,list) and audits,'缺逐图记录')
   for a in audits:
+   enforce(a['回读'],review)
+   enforce(a['打印'],review)
    issues=check(Path(a['计划']),load(Path(a['复核'])),p,Path(a['回读']),Path(a['打印']))
    need(not issues,str(issues))
  if mode=='preview':
@@ -46,8 +50,11 @@ def release(mode,root,stage,out=None):
   for a in review['源图核查']:
    src=Path(a['源图'])
    need(sha(src)==a['摘要'] and a['证据'].strip() and a['状态']=='通过','源图未核实')
+   enforce(src,review)
    if src.suffix.lower() in ('.dwg','.dxf'):
     from check_cad import check
+    enforce(a['回读'],review)
+    enforce(a['打印'],review)
     issues=check(Path(a['计划']),load(Path(a['复核'])),src,Path(a['回读']),Path(a['打印']))
     need(not issues,str(issues))
  for p in files:need(sha(p)==paths[p],'文件变化')

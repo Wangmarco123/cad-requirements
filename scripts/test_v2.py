@@ -1,0 +1,98 @@
+"""Synthetic checks for geometry, drawings and release controls."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import ezdxf
+from features import drawing
+from ledger import sha
+from preflight import enforce
+from geometry import solid_scan, run
+from section_probe import compare
+
+try:
+    import cadquery as cq
+except ImportError:
+    cq = None
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_ratio(self):
+        m = ezdxf.new().modelspace()
+        m.add_text("电动机 800 r/min 带传动 4 输出 200 r/min")
+        m.add_linear_dim(base=(0, 2), p1=(0, 0), p2=(3, 0))
+        self.assertFalse(drawing(m))
+        m.add_text("电动机 800 r/min 带传动 4 输出 210 r/min")
+        self.assertIn("转速", str(drawing(m)))
+
+    def test_group(self):
+        m = ezdxf.new().modelspace()
+        m.add_text("2-%%c8")
+        m.add_circle((0, 0), 4)
+        m.add_linear_dim(base=(0, 2), p1=(0, 0), p2=(3, 0))
+        self.assertTrue(drawing(m))
+        m.add_circle((20, 0), 4)
+        self.assertFalse(drawing(m))
+
+    def test_gate(self):
+        p = self.root / "model.ipt"
+        p.write_bytes(b"fixture")
+        with self.assertRaises(ValueError):
+            enforce(p,{})
+        row = dict(状态="已复核",位置="A",依据="B",实测="C")
+        review = {"初筛":{sha(p):{"原生接口实测":row}}}
+        enforce(p,review)
+        p.write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            enforce(p,review)
+
+    @unittest.skipUnless(cq, "cadquery")
+    def test_void(self):
+        a = cq.Workplane().box(10,10,10)
+        p = self.root / "part.step"
+        a.cut(cq.Workplane().box(2,2,2)).val().exportStep(str(p))
+        self.assertIn("封闭内腔",str(solid_scan(p)))
+
+    @unittest.skipUnless(cq, "cadquery")
+    def test_section(self):
+        p = self.root / "part.step"
+        cq.Workplane().box(10,10,10).val().exportStep(str(p))
+        doc = ezdxf.new()
+        f = self.root / "part.dxf"
+        for x in [-5,5]:
+            doc.modelspace().add_line((x,-5),(x,5))
+        doc.saveas(f)
+        data = dict(ray=[[-10,0,0],[10,0,0]],view=[[-10,0],[10,0]],
+                    step=p,dxf=f,layers=["0"],tolerance=.01)
+        self.assertFalse(compare(data)["需复查"])
+        doc.modelspace().add_line((2,-3),(2,3))
+        doc.saveas(f)
+        self.assertTrue(compare(data)["需复查"])
+
+    @unittest.skipUnless(cq, "cadquery")
+    def test_motion(self):
+        for x in (0,5):
+            cq.Workplane().box(2,2,2).translate((x,0,0)).val().exportStep(str(self.root/f"{x}.step"))
+        p = self.root / "plan.json"
+        p.write_text(json.dumps([dict(name="pair",moving=["0.step"],fixed=["5.step"],
+                                      mode="translate",samples=[0,5,10],axis=[1,0,0])]))
+        self.assertEqual([False,True,False],[r["异常"] for r in run(p)])
+
+    @unittest.skipUnless(cq, "cadquery")
+    def test_offset(self):
+        base = cq.Workplane().box(25,25,10)
+        for x in [-.2,.2]:
+            base=base.cut(cq.Workplane().cylinder(12,3).translate((x,0,0)))
+        p = self.root / "holes.step"
+        base.val().exportStep(str(p))
+        self.assertIn("近重合",str(solid_scan(p)))
+
+
+if __name__=="__main__":
+    unittest.main()

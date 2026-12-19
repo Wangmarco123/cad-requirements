@@ -38,18 +38,25 @@ def drawing_pdf(path, supplements=()):
             for text,x,y in lines:
                 if re.fullmatch(r"[1-9]\d{0,2}",text):
                     columns[round(x*100)].append((y,int(text)))
+            headers = [x for text,x,y in lines if text.replace(" ","") in ("序号","项号")]
+            codes = [x for text,x,y in lines if text.replace(" ","") in ("代号","图号","件号","数量")]
             tables = set()
             ids = set()
             for col,values in columns.items():
+                if headers and codes and len(values)>=5:
+                    # Only reject a candidate column closer to a non-index header.
+                    x = col/100
+                    if min(abs(x-v) for v in codes) < min(abs(x-v) for v in headers):
+                        continue
                 values.sort()
                 start=0
                 for i in range(1,len(values)+1):
                     if i==len(values) or abs(values[i][1]-values[i-1][1])!=1:
                         if i-start>=5:
-                            tables.add(col)
+                            tables.update((col,y) for y,v in values[start:i])
                             ids.update(v for y,v in values[start:i])
                         start=i
-            isolated = {int(text) for text,x,y in lines if round(x*100) not in tables
+            isolated = {int(text) for text,x,y in lines if (round(x*100),y) not in tables
                         and re.fullmatch(r"[1-9]\d{0,2}",text)}
             missing = sorted(ids-isolated)
             found = sorted(set(missing) & companion)
@@ -69,7 +76,8 @@ def drawing_pdf(path, supplements=()):
                     continue
                 if len(text)>130:
                     continue
-                for n in re.findall(r"(?<![a-zA-Z\d.])"+number,text[keyword.start():]):
+                text = re.sub(r"(?:见图?\s*\d+(?:-\d+)?|\d+\s*[:：]\s*\d+)", "", text[keyword.start():])
+                for n in re.findall(r"(?<![a-zA-Z\d.])"+number,text):
                     if float(n)>0 and float(n) not in direct:
                         issues.append(tag+"说明或表格数值未匹配独立尺寸 "+n+" ｜"+text[:72])
     return sorted(set(issues))
@@ -78,7 +86,8 @@ def drawing_pdf(path, supplements=()):
 def drawing_dxf(path):
     import ezdxf
     doc=ezdxf.readfile(path)
-    issues=[]
+    from features import drawing
+    issues=drawing(doc.modelspace())
     dims=[e for layout in doc.layouts for e in layout.query("DIMENSION")]
     if not dims:
         issues.append("模型与布局无直接原生标注，复查块内对象及图种")
@@ -104,6 +113,9 @@ def drawing_dxf(path):
 
 def screen(path):
     ext=Path(path).suffix.lower()
+    if ext in (".stp",".step"):
+        from geometry import solid_scan
+        return solid_scan(path)
     if ext==".pdf":
         return drawing_pdf(path)
     if ext==".dxf":
