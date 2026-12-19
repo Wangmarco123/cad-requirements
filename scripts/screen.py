@@ -117,11 +117,72 @@ def linear_check(dim):
     return []
 
 
+def _circle3(a, b, c):
+    d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+    if abs(d) < 1e-9:
+        return None
+    s = [p[0] ** 2 + p[1] ** 2 for p in (a, b, c)]
+    x = (s[0] * (b[1] - c[1]) + s[1] * (c[1] - a[1]) + s[2] * (a[1] - b[1])) / d
+    y = (s[0] * (c[0] - b[0]) + s[1] * (a[0] - c[0]) + s[2] * (b[0] - a[0])) / d
+    return x, y, math.hypot(a[0] - x, a[1] - y)
+
+
+def faceted_arcs(space, min_segments=6, max_step=31.0):
+    """Straight-segment polylines that trace a circle or arc. Such curves have no centre or radius,
+    so DIMRADIUS/DIMDIAMETER and centre snaps fail. Bulged segments are true arcs and are skipped."""
+    found = []
+    for e in space.query("LWPOLYLINE POLYLINE"):
+        if e.dxftype() == "LWPOLYLINE":
+            raw = list(e.get_points("xyb"))
+            if any(abs(b) > 1e-9 for _, _, b in raw):
+                continue
+            pts = [(x, y) for x, y, _ in raw]
+            closed = e.closed
+        else:
+            if not e.is_2d_polyline:
+                continue
+            vs = list(e.vertices)
+            if any(abs(v.dxf.bulge) > 1e-9 for v in vs):
+                continue
+            pts = [(v.dxf.location.x, v.dxf.location.y) for v in vs]
+            closed = e.is_closed
+        if closed and pts and math.dist(pts[0], pts[-1]) > 1e-9:
+            pts.append(pts[0])
+        i = 0
+        while i + 3 < len(pts):
+            c = _circle3(pts[i], pts[i + 1], pts[i + 2])
+            seg = math.dist(pts[i], pts[i + 1])
+            if not c or c[2] < 1e-6 or seg <= 0 or math.degrees(seg / c[2]) > max_step:
+                i += 1
+                continue
+            tol = max(1e-4, c[2] * 1e-3)
+            j = i + 2
+            while j + 1 < len(pts):
+                q = pts[j + 1]
+                if abs(math.dist(q, c[:2]) - c[2]) > tol or abs(math.dist(pts[j], q) - seg) > 0.02 * seg:
+                    break
+                j += 1
+                if j - i >= 6:
+                    c = _circle3(pts[i], pts[(i + j) // 2], pts[j]) or c
+            if j - i >= min_segments:
+                found.append((e.dxf.handle, round(c[2], 3), j - i, e.dxf.layer))
+                i = j
+            else:
+                i += 1
+    return found
+
+
 def drawing_dxf(path):
     import ezdxf
     doc=ezdxf.readfile(path)
     from features import drawing
     issues=drawing(doc.modelspace())
+    # 轮廓化文字（免字库字形）的笔画允许是折线，按图层名排除
+    textlike=re.compile(r"TEXT|GLYPH|FONT|文字|字形|字体",re.I)
+    faceted=[f for layout in doc.layouts for f in faceted_arcs(layout) if not textlike.search(f[3])]
+    if faceted:
+        sample="、".join(f"{h}/{lay} R≈{r:g}" for h,r,_,lay in faceted[:5])
+        issues.append(f"{len(faceted)} 处圆或圆弧由直线段多段线拼成（如 {sample}），无圆心半径，半径、直径标注和圆心捕捉无法拾取，应输出 CIRCLE/ARC 或带凸度多段线")
     dims=[e for layout in doc.layouts for e in layout.query("DIMENSION")]
     if not dims:
         issues.append("模型与布局无直接原生标注，复查块内对象及图种")
