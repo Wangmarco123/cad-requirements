@@ -24,7 +24,18 @@ def compare(data):
         return x*dx+y*dy,y*dx-x*dy
     scale = (end-start).Length/length
     marks = []
-    for line in ezdxf.readfile(data["dxf"]).modelspace().query("LINE"):
+    def segments():
+        for item in ezdxf.readfile(data["dxf"]).modelspace().query("LINE LWPOLYLINE"):
+            if item.dxf.layer not in data["layers"]:
+                continue
+            if item.dxftype() == "LINE":
+                yield item
+            else:
+                for edge in item.virtual_entities():
+                    if edge.dxftype() != "LINE":
+                        raise ValueError("选层含圆弧段，须另核真实弧线交点")
+                    yield edge
+    for line in segments():
         if line.dxf.layer not in data["layers"]:
             continue
         u,v = coords(line.dxf.start)

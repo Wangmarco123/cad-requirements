@@ -31,6 +31,12 @@ def drawing_pdf(path, supplements=()):
                     y = (box.y0+box.y1)/(2*page.rect.height)
                     if .025 < y < .975 and text:
                         lines.append((text,x,y))
+            full = "".join(page.get_text().split())
+            for phrase in ("待确认", "不得用于加工", "不得用于施工", "禁止用于加工", "禁止用于施工"):
+                if phrase in full:
+                    issues.append(tag+"图面含审阅限制文字 "+phrase+"，核对用途及独立审阅说明")
+            if "\ufffd" in full:
+                issues.append(tag+"提取到替换字符，复核字形及复制结果")
             if not lines:
                 issues.append(tag+"无法提取文字，需核原图")
                 continue
@@ -83,6 +89,26 @@ def drawing_pdf(path, supplements=()):
     return sorted(set(issues))
 
 
+def linear_check(dim):
+    """Only simple numeric overrides in model space; paper-space units can differ."""
+    if dim.dxf.paperspace or dim.dimtype not in (0, 1):
+        return []
+    label = (dim.dxf.text or "").strip()
+    match = re.fullmatch(r"(?:%%[cC]|[φΦ⌀Ø])?\s*(\d+(?:\.\d+)?)", label)
+    if not match:
+        return []
+    style = dim.override()
+    factor = style.get("dimlfac", 1.0)
+    if factor <= 0 or style.get("dimlunit", 2) != 2 or style.get("dimrnd", 0):
+        return []
+    measured = abs(dim.get_measurement()) * factor
+    number = match[1]
+    half = .5 * 10**-len(number.partition(".")[2])
+    if abs(float(number) - measured) > half + 1e-8:
+        return [f"{dim.dxf.handle} 手填线性尺寸 {label} 与定义点投影乘倍率 {measured:.10g} 不符，核对视图和单位"]
+    return []
+
+
 def drawing_dxf(path):
     import ezdxf
     doc=ezdxf.readfile(path)
@@ -98,6 +124,11 @@ def drawing_dxf(path):
         label=dim.dxf.text
         if label and label.count("<>")!=1:
             issues.append(h+" 尺寸文字被替换或隐藏")
+        if dim.dimtype in (0,1):
+            issues.extend(linear_check(dim))
+        if dim.dxf.layer not in doc.layers:
+            issues.append(h+" 标注图层未定义")
+            continue
         layer=doc.layers.get(dim.dxf.layer)
         if layer.is_off() or layer.is_frozen() or not layer.dxf.plot or dim.dxf.invisible:
             issues.append(h+" 标注可能不可见或不打印")

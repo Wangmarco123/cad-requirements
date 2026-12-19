@@ -52,6 +52,38 @@ class Tests(unittest.TestCase):
         self.assertIn("替换", issues)
         self.assertIn("不可见", issues)
 
+    def test_review_note(self):
+        path = self.pdf("review", [(80, 80, "待 确 认")])
+        self.assertIn("审阅限制", str(screen.screen(path)))
+
+    def test_numeric_override(self):
+        doc = ezdxf.new(setup=True)
+        dim = doc.modelspace().add_linear_dim(base=(0, 10), p1=(0, 0), p2=(12, 5))
+        dim["dimlfac"] = 2
+        dim.render()
+        d = dim.dimension
+        d.dxf.text = "24"
+        self.assertFalse(screen.linear_check(d))
+        d.dxf.text = "Ø24.1"
+        self.assertTrue(screen.linear_check(d))
+        d.dxf.text = "24±0.1"
+        self.assertFalse(screen.linear_check(d))
+
+    def test_font_resources(self):
+        import font_review
+        path = self.root / "font.pdf"
+        with pymupdf.open() as doc:
+            doc.new_page().insert_text((50, 50), "Test")
+            doc.save(path)
+        self.assertIn("未提取", str(font_review.inspect(path)))
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            page.insert_font(fontname="F1", fontbuffer=pymupdf.Font("helv").buffer)
+            page.insert_text((50, 50), "Test", fontname="F1")
+            doc.save(path)
+        self.assertFalse(font_review.inspect(path))
+
+
     def test_names(self):
         def parts(*names):
             return {"邻接": names}

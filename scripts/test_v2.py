@@ -71,6 +71,13 @@ class Tests(unittest.TestCase):
         data = dict(ray=[[-10,0,0],[10,0,0]],view=[[-10,0],[10,0]],
                     step=p,dxf=f,layers=["0"],tolerance=.01)
         self.assertFalse(compare(data)["需复查"])
+        doc.modelspace().add_lwpolyline([(2,-3), (2,3)])
+        doc.saveas(f)
+        self.assertTrue(compare(data)["需复查"])
+        doc = ezdxf.new()
+        doc.modelspace().add_lwpolyline([(-5,-3),(5,-3),(5,3),(-5,3)], close=True)
+        doc.saveas(f)
+        self.assertFalse(compare(data)["需复查"])
         doc.modelspace().add_line((2,-3),(2,3))
         doc.saveas(f)
         self.assertTrue(compare(data)["需复查"])

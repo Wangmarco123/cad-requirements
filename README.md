@@ -101,3 +101,6 @@ python -X utf8 scripts/release.py final records final-stage delivery.zip
 欢迎提交 Issue 或 PR。建议附上最小输入、预期结果和实际结果。修改检查逻辑时，请同时添加一项应通过和一项应拦截的测试。
 
 本仓库原创代码和文档采用 [MIT](LICENSE) 许可证。第三方依赖各自适用原许可证。
+## 2.1.0
+
+补充简单手填线性尺寸的定义点实测比对、轻量多段线剖面交点、PDF 审阅文字与替换字符提示，新增独立字体资源检查及合成回归用例。使用边界见 SKILL.md。
