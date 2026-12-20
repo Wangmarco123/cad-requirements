@@ -18,7 +18,7 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
-    if routes(p)==[VIS] and any(x in brief for x in ('工序卡','工序简图','工艺过程卡','工程图','装配图','总装图','零件图','位移云图')):
+    if routes(p)==[VIS] and any(x in brief for x in ('建筑图','建筑制图','平面图','立面图','剖面图','楼梯详图','楼梯间','节点详图','墙身详图','门窗详图','工序卡','工序简图','工艺过程卡','工程图','装配图','总装图','零件图','位移云图')):
         return {CAD:{'未核':'疑似图纸或分析截图，先核原生对象及图种，不套用产品配色'}}
     for name in routes(p):
         script=root/name/'scripts'/{CAD:'screen.py',VIS:'choose.py'}.get(name,'audit.py')
