@@ -1,4 +1,4 @@
-CAD 与三维项目核查技能  2.9.0
+CAD 与三维项目核查技能  2.11.0
 适用范围
 按数据、图片或图纸绘图，CAD 新绘和修改，三维建模、装配、三维转二维、预览及正式交付。内含七专业规则、标准核验入口、逐特征清单和核查程序。标准索引为候选依据，实际项目需核对版本和适用性。
 
@@ -26,3 +26,5 @@ python -X utf8 scripts/release.py final "项目记录目录" "正式暂存目录
 2.0 使用前阅读 references/几何与交付.md，三维增强检查安装 python -m pip install "cadquery>=2.6,<3" 。新增自测 python -X utf8 scripts/test_v2.py 。
 
 2.1 新增手填尺寸实测比较、多段线剖面和 PDF 文字检查。字体资源另运行 python -X utf8 scripts/font_review.py drawing.pdf。
+
+工程制造、汽车及运动专项见 references/工程专项.md。三维与动画联查接口需相应技能 1.2.0 或兼容新版。

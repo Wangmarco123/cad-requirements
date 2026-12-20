@@ -18,6 +18,13 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".engineering.json"):
+        from engineering import inspect_doc
+        try:
+            report=inspect_doc(json.loads(p.read_text("utf-8-sig")))
+            return {CAD:{"退出码":int(bool(report["偏差"])),"初筛":report}}
+        except Exception as exc:
+            return {CAD:{"未核":str(exc)}}
     if p.suffix.lower()==".json" and (p.name.endswith(".mineral.json") or
             any(x in brief for x in ("选矿","矿物加工","矿浆","数质量"))):
         from mineral import audit
@@ -41,6 +48,10 @@ def run(path,brief):
             result[name]={'退出码':task.returncode,'初筛':json.loads(task.stdout or task.stderr)}
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:
             result[name]={'未核':type(e).__name__}
+    from specialties import suggest
+    hits=suggest(brief)
+    if hits:
+        result.setdefault(CAD,{}).update({"建议专项":hits,"需工程计划":True})
     return result or {'原软件':{'未核':'需原生回读或导出支持的副本'}}
 
 if __name__=='__main__':

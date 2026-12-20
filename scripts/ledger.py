@@ -27,7 +27,12 @@ def run(folder,mode):
  need(active,"没有有效要求")
  version=hashlib.sha256(''.join(history).encode()).hexdigest()
  print(json.dumps({"版本":version,"有效要求":active},ensure_ascii=False,indent=2))
- if mode=="plan":return
+ from specialties import suggest
+ if mode=="plan":
+  for k,a in active.items():
+   hits=suggest(a["要求"])
+   if hits:print(k,"建议专项",",".join(hits),file=sys.stderr)
+  return
  need(mode=="verify","命令错误")
  result=load(root/(files[-1].stem+".复核.json"))
  need(result["版本"]==version,"记录已变更，需重新检查")
@@ -57,6 +62,14 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   from engineering import audit as engineering_audit,roles_for
+   hits=suggest(a["要求"])
+   if hits or "工程计划" in a or "工程复核" in row:
+    need("工程计划" in a and "工程复核" in row,k+" 缺工程计划或工程复核 "+",".join(hits))
+    roles=roles_for(path,a['要求'])
+    report=engineering_audit(a["工程计划"],row["工程复核"],obj,row["摘要"],result.get("用途","final"),hits,roles)
+    problems.extend(k+" "+obj+" "+msg for msg in report["偏差"])
+    print(json.dumps({"工程对象":obj,**report},ensure_ascii=False),file=sys.stderr)
    if mineral:
     proof=row.get("选矿复核",{})
     for field in ("图例依据","物流与平衡","设备与图面"):
