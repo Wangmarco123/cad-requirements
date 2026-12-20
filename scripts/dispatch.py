@@ -18,6 +18,13 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".landscape.json"):
+        from landscape import inspect_doc
+        try:
+            report=inspect_doc(json.loads(p.read_text("utf-8-sig")))
+            return {CAD:{"退出码":int(bool(report["偏差"])),"初筛":report}}
+        except Exception as exc:
+            return {CAD:{"未核":str(exc)}}
     if p.name.lower().endswith(".engineering.json"):
         from engineering import inspect_doc
         try:
@@ -49,6 +56,9 @@ def run(path,brief):
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:
             result[name]={'未核':type(e).__name__}
     from specialties import suggest
+    from landscape import garden,CAT
+    if garden(brief):
+        result.setdefault(CAD,{}).update({"专业":"08","园林专项":CAT,"需园林计划":True})
     hits=suggest(brief)
     if hits:
         result.setdefault(CAD,{}).update({"建议专项":hits,"需工程计划":True})

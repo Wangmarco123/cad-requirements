@@ -30,6 +30,8 @@ def run(folder,mode):
  from specialties import suggest
  if mode=="plan":
   for k,a in active.items():
+   from landscape import garden
+   if garden(a['要求']):print(k,'第八专业 园林 L01–L16',file=sys.stderr)
    hits=suggest(a["要求"])
    if hits:print(k,"建议专项",",".join(hits),file=sys.stderr)
   return
@@ -62,6 +64,17 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   from landscape import garden,inspect_doc
+   if garden(a['要求']) or a.get('专业')=='08' or '园林计划' in a or '园林复核' in row:
+    plan=a['园林计划']
+    review=row['园林复核']
+    if path.suffix.lower()=='.dxf':need(review['底图']['摘要']==row['摘要'],'算量底图不符')
+    if path.suffix.lower() in ('.png','.jpg','.jpeg','.webp','.mp4','.avi','.mov','.mkv','.webm','.m4v','.step','.stp','.obj','.stl','.glb','.ply'):
+     role='视觉' if path.suffix.lower() in ('.png','.jpg','.jpeg','.webp') else '动画' if path.suffix.lower() in ('.mp4','.avi','.mov','.mkv','.webm','.m4v') else '三维'
+     need(review['联查'][role]['摘要']==row['摘要'],'联查对象不符')
+    if '漫游' in a['要求']:need(plan.get('漫游'),'缺漫游联查')
+    report=inspect_doc(dict(对象=obj,摘要=row['摘要'],园林计划=plan,园林复核=review))
+    problems.extend(k+' '+m for m in report['偏差'])
    from engineering import audit as engineering_audit,roles_for
    hits=suggest(a["要求"])
    if hits or "工程计划" in a or "工程复核" in row:

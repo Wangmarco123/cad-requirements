@@ -44,7 +44,7 @@ class PrecisionTests(unittest.TestCase):
         ref = Path(__file__).resolve().parents[1] / 'references'
         doc = (ref/'尺寸与精度.md').read_text('utf8')
         self.assertFalse(audit(json.loads(doc.split('    [')[1].split('    ]')[0].join(['[',']']))))
-        pages = list(ref.glob('0[1-7]-*.md'))
-        self.assertEqual(len(pages),7)
+        pages = list(ref.glob('0[1-8]-*.md'))
+        self.assertEqual(len(pages),8)
         for page in pages:
             self.assertIn('尺寸与精度.md',page.read_text('utf8'))

@@ -6,6 +6,10 @@
 
 [下载技能包](https://github.com/Wangmarco123/cad-requirements/releases/latest) · [技能入口](SKILL.md) · [逐特征核查](references/逐特征核查.md) · [审图清单](references/审图清单.md) · [MIT 许可证](LICENSE)
 
+## 第八专业 园林景观及绿化工程
+
+[16 项检查及平面算量](references/08-园林景观与绿化.md) · [可编辑图块](assets/landscape.dxf)
+
 ## 第七专业
 
 [07 选矿工程与矿物加工](references/07-选矿工程与矿物加工.md)。运行 python scripts/mineral.py examples/mineral.json 复算，python scripts/mineral_blocks.py library.dxf 生成示意库。正式图逐项核对现行标准。
@@ -127,3 +131,5 @@ DXF 初筛新增「圆和圆弧由直线段多段线拼成」检查：识别等�
 补充简单手填线性尺寸的定义点实测比对、轻量多段线剖面交点、PDF 审阅文字与替换字符提示，新增独立字体资源检查及合成回归用例。使用边界见 SKILL.md。
 
 工程制造、汽车及运动专项见 references/工程专项.md。三维与动画联查接口需相应技能 1.2.0 或兼容新版。
+
+第八专业 园林景观及绿化工程见 references/08-园林景观与绿化.md。
