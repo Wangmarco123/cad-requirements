@@ -34,6 +34,13 @@ def run(folder,mode):
  need(set(result["核对"])==set(active),"要求编号不匹配")
  from evidence import segment_issues,pdf_issues
  problems=segment_issues(active,result["核对"])
+ cards={k for k,a in active.items() if "工序计划" in a}
+ if cards or "工序回读" in result:
+  from process_cards import check as check_cards
+  obs=result.get("工序回读",{})
+  need(isinstance(obs,dict) and set(obs)==cards,"工序回读与计划编号不一致")
+  for code in sorted(cards):
+   check_cards(active[code]["工序计划"], obs[code])
  for k,a in active.items():
   rules=a.get("图面检查",{})
   need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)

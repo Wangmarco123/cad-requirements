@@ -1,5 +1,7 @@
 # CAD Requirements · CAD 与三维项目核查技能
 
+[机械加工工序卡](references/机械加工工序卡.md) · [合成示例](examples/process_card.json) · [回归测试](scripts/test_process_cards.py)
+
 **从客户的每一条要求，追到最终图纸上的具体位置。** 适合用智能体协助绘图、建模、改图和交付的设计人员，也可以单独运行 Python 检查程序。
 
 [下载技能包](https://github.com/Wangmarco123/cad-requirements/releases/latest) · [技能入口](SKILL.md) · [逐特征核查](references/逐特征核查.md) · [审图清单](references/审图清单.md) · [MIT 许可证](LICENSE)
