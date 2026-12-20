@@ -1,4 +1,4 @@
-"""核对等高、末级接平台的楼梯数据，所有长度单位为毫米。"""
+"""核对等高、末级接平台的楼梯数据，输入均为毫米，非图面标高格式。建筑标高另按米三位核对。"""
 import argparse
 from fractions import Fraction as F
 
