@@ -42,6 +42,11 @@ def run(folder,mode):
   for code in sorted(cards):
    check_cards(active[code]["工序计划"], obs[code])
  for k,a in active.items():
+  mineral = "选矿计划" in a or a.get("专业")=="07"
+  if mineral:
+   from mineral import audit
+   need("选矿计划" in a,k+" 缺选矿计划")
+   problems.extend(k+" "+m for m in audit(a["选矿计划"])["偏差"])
   rules=a.get("图面检查",{})
   need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
@@ -52,6 +57,17 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if mineral:
+    proof=row.get("选矿复核",{})
+    for field in ("图例依据","物流与平衡","设备与图面"):
+     text=proof.get(field)
+     need(isinstance(text,str) and len(text.strip())>=10,k+" 缺选矿复核 "+field)
+    if a.get("图块对照"):
+     from mineral_blocks import compare
+     dxf=path if path.suffix.lower()==".dxf" else Path(row["选矿DXF"])
+     need(dxf.is_absolute() and dxf.suffix.lower()==".dxf" and
+          sha(dxf)==row.get("选矿DXF摘要",row["摘要"]),k+" 回读图已变化")
+     problems.extend(k+" "+m for m in compare(a["选矿计划"],dxf))
    from actual_dims import required,review
    if required(a):
     problems.extend(k+" "+obj+" "+msg for msg in review(path,row))

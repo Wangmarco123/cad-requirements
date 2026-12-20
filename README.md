@@ -6,6 +6,10 @@
 
 [下载技能包](https://github.com/Wangmarco123/cad-requirements/releases/latest) · [技能入口](SKILL.md) · [逐特征核查](references/逐特征核查.md) · [审图清单](references/审图清单.md) · [MIT 许可证](LICENSE)
 
+## 第七专业
+
+[07 选矿工程与矿物加工](references/07-选矿工程与矿物加工.md)。运行 python scripts/mineral.py examples/mineral.json 复算，python scripts/mineral_blocks.py library.dxf 生成示意库。正式图逐项核对现行标准。
+
 ## 2.0 几何实测与交付拦截
 
 每轮先读 [几何与交付](references/几何与交付.md)，主动提取客户条件并安排适用检查。运动简图核铰点、摆角、传动和极位，实体核内腔、重复孔及交叠，装配按真实轴线取样，剖视按同位置对照模型与图面。不能判断的项目保留为缺项。交付脚本自动复扫支持的文件，漏记处置、文件换版或缺原生实测证据会阻止交付。三维增强检查安装 python -m pip install "cadquery>=2.6,<3" 。
