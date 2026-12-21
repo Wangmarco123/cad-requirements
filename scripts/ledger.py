@@ -28,10 +28,12 @@ def run(folder,mode):
  version=hashlib.sha256(''.join(history).encode()).hexdigest()
  print(json.dumps({"版本":version,"有效要求":active},ensure_ascii=False,indent=2))
  from architecture import required as building,verify as building_verify
+ from building_release import required as bim,verify as bim_verify
  from specialties import suggest
  if mode=="plan":
   for k,a in active.items():
    from landscape import garden
+   if bim(a):print(k,'建筑三维 BIM01–BIM18 逐对象建计划及原生回读',file=sys.stderr)
    if building(a):print(k,'建筑 A01–A08 按对象提交建筑计划和建筑复核',file=sys.stderr)
    if garden(a['要求']):print(k,'第八专业 园林 L01–L16',file=sys.stderr)
    if "市政检查" in a or any(t in a["要求"] for t in ("道路竖向","道路横断面","交叉口","桥跨","管线净距")):
@@ -73,6 +75,10 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if bim(a) or "建筑三维复核" in row:
+    plans=a.get("建筑三维计划",{})
+    need(set(plans)==set(a["对象"]),k+" 缺建筑三维计划")
+    bim_verify(plans[obj],row.get("建筑三维复核"),row["摘要"],path.suffix.lower() in (".pdf",".png",".jpg",".jpeg",".mp4"))
    if building(a) or "建筑复核" in row:
     plans=a.get("建筑计划",{})
     need(set(plans)==set(a["对象"]), k+" 建筑计划与对象不匹配")
