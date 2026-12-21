@@ -6,6 +6,10 @@
 
 [下载技能包](https://github.com/Wangmarco123/cad-requirements/releases/latest) · [技能入口](SKILL.md) · [逐特征核查](references/逐特征核查.md) · [审图清单](references/审图清单.md) · [MIT 许可证](LICENSE)
 
+## 减速器制图
+
+[装配图与零件图的国家标准及核查](references/减速器制图.md)，覆盖齿轮图样数据、轴段与配合、箱体孔系和同版回读。
+
 ## 第八专业 园林景观及绿化工程
 
 [16 项检查及平面算量](references/08-园林景观与绿化.md) · [可编辑图块](assets/landscape.dxf)
