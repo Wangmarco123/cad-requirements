@@ -27,10 +27,12 @@ def run(folder,mode):
  need(active,"没有有效要求")
  version=hashlib.sha256(''.join(history).encode()).hexdigest()
  print(json.dumps({"版本":version,"有效要求":active},ensure_ascii=False,indent=2))
+ from architecture import required as building,verify as building_verify
  from specialties import suggest
  if mode=="plan":
   for k,a in active.items():
    from landscape import garden
+   if building(a):print(k,'建筑 A01–A08 按对象提交建筑计划和建筑复核',file=sys.stderr)
    if garden(a['要求']):print(k,'第八专业 园林 L01–L16',file=sys.stderr)
    hits=suggest(a["要求"])
    if hits:print(k,"建议专项",",".join(hits),file=sys.stderr)
@@ -64,6 +66,12 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if building(a) or "建筑复核" in row:
+    plans=a.get("建筑计划",{})
+    need(set(plans)==set(a["对象"]), k+" 建筑计划与对象不匹配")
+    building_verify(plans[obj],row.get("建筑复核"),row["摘要"],obj)
+    if path.suffix.lower()==".dxf":
+     need(row["建筑复核"]["程序报告"]["回读摘要"]==row["摘要"],"直接交付的DXF版本不一致")
    from landscape import garden,inspect_doc
    if garden(a['要求']) or a.get('专业')=='08' or '园林计划' in a or '园林复核' in row:
     plan=a['园林计划']

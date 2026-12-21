@@ -17,6 +17,8 @@ description: 园林景观及绿化工程 L01–L16 联查。钣金折弯、传�
 
 ## 建筑与室内装修
 
+先按[建筑构造与画法](references/建筑构造与画法.md)逐图界定 A01–A08。新项目、既有项目续改及客户返图都在要求中写专业 02 和按对象的建筑计划，执行 scripts/architecture.py。客户版本与上次实际交付对照，逐项解释差异。专业观察与程序报告分开，未完成构造核查不得仅凭尺寸一致放行。纯格式转换不擅改原图，也不冒充完成设计审图。
+
 建筑平面、立面、剖面、楼梯、门窗、墙身详图及其样图复绘、批注整改、预览复查，先读[建筑装修](references/02-建筑装修.md)、[标准索引](references/标准索引.md)和[审图清单](references/审图清单.md)。分开核对 GB/T 50001-2017 和 GB/T 50104-2010，结构图另读[结构模架](references/03-结构模架.md)。楼梯有完整分跑数据时执行 scripts/stair_check.py，计算与图面分别留证。不得以机械图规则替代建筑图例或尺寸表达。
 
 ## 机械加工工序卡
@@ -80,4 +82,4 @@ description: 园林景观及绿化工程 L01–L16 联查。钣金折弯、传�
 - PDF 初筛提示提取文字中的审阅限制语和替换字符。报告与图面分开判断，不能以文字提取替代实际显示检查。运行 python -X utf8 scripts/font_review.py drawing.pdf 逐页检查字体资源，未提取到字体程序时核对是否实际使用，Type3 另核。仍须抽查显示、复制、搜索、打印。批量回查时分开列原图、交付和过程资料，以内容摘要去重并保留全部路径，严禁将基线对照当成独立盲测。
 
 ## 园林景观及绿化工程
-第八专业园林景观及绿化工程。16 个专项、DXF 图块、平面算量、苗木表与四技能同版复核。。与相邻 cad-requirements 2.12.0、3d-design-requirements、animation-requirements、mechanical-visuals 1.3.0 按交付对象联动。读取 cad-requirements/references/08-园林景观与绿化.md。不得用自动初筛替代现场资料、专业签审或原生文件回读。
+第八专业园林景观及绿化工程。16 个专项、DXF 图块、平面算量、苗木表与四技能同版复核。。与相邻 cad-requirements 2.13.0、3d-design-requirements、animation-requirements、mechanical-visuals 1.3.0 按交付对象联动。读取 cad-requirements/references/08-园林景观与绿化.md。不得用自动初筛替代现场资料、专业签审或原生文件回读。
