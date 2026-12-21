@@ -34,6 +34,8 @@ def run(folder,mode):
    from landscape import garden
    if building(a):print(k,'建筑 A01–A08 按对象提交建筑计划和建筑复核',file=sys.stderr)
    if garden(a['要求']):print(k,'第八专业 园林 L01–L16',file=sys.stderr)
+   if "市政检查" in a or any(t in a["要求"] for t in ("道路竖向","道路横断面","交叉口","桥跨","管线净距")):
+    print(k,"04 道路桥梁市政，按适用项建立市政检查",file=sys.stderr)
    hits=suggest(a["要求"])
    if hits:print(k,"建议专项",",".join(hits),file=sys.stderr)
   return
@@ -41,6 +43,11 @@ def run(folder,mode):
  result=load(root/(files[-1].stem+".复核.json"))
  need(result["版本"]==version,"记录已变更，需重新检查")
  need(set(result["核对"])==set(active),"要求编号不匹配")
+ from municipal import audit
+ for k,a in active.items():
+  if "市政检查" in a:
+   _,errors=audit(a["市政检查"])
+   need(not errors,k+" 市政检查 "+str(errors))
  from evidence import segment_issues,pdf_issues
  problems=segment_issues(active,result["核对"])
  cards={k for k,a in active.items() if "工序计划" in a}
