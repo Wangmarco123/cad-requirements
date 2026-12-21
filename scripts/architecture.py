@@ -8,6 +8,7 @@ import math
 
 import ezdxf
 from ezdxf.path import from_hatch, make_path
+from shapely.ops import unary_union
 from shapely.geometry import LineString, Point, Polygon, box
 
 CODES = dict(zip("材料 连接 开启 剖面 节点 碎线 对照 专业".split(),
@@ -36,14 +37,27 @@ def xy(p):
 def geom(ent, tol):
     kind = ent.dxftype()
     if kind == "HATCH":
-        need(len(ent.paths) == 1 or ent.dxf.hatch_style == 0, "特殊孤岛模式须另核")
+        need(len(ent.paths) == 1 or ent.dxf.hatch_style in (0, 1), "特殊孤岛模式须另核")
         region = Polygon()
+        shells = []
         for path in from_hatch(ent):
             pts = list(path.flattening(tol / 8))
             need(pts and pts[0].distance(pts[-1]) <= tol, "填充边界未闭合")
             poly = Polygon([xy(v) for v in pts])
             need(poly.is_valid and poly.area > 0, "填充边界无效")
-            region = region.symmetric_difference(poly)
+            if ent.dxf.hatch_style == 1:
+                shells.append(poly)
+            else:
+                region = region.symmetric_difference(poly)
+        if shells:
+            # OUTERMOST 仅核外环减首层洞。相邻的多个外环允许共边。
+            for i, a in enumerate(shells):
+                for b in shells[:i]:
+                    need(not a.overlaps(b) and not a.equals(b), "外环交叠或重复须另核")
+            depths = [sum(b.contains(a) for b in shells if b is not a) for a in shells]
+            need(max(depths) <= 1, "多层嵌套须另核")
+            region = unary_union([a for a,k in zip(shells, depths) if k == 0])
+            region = region.difference(unary_union([a for a,k in zip(shells, depths) if k == 1]))
         need(not region.is_empty, "空填充")
         return region
     if kind == "LINE":
@@ -142,7 +156,12 @@ def inspect(doc, rules):
                 side = r[key+"端"]
                 need(line.dxftype() == "LINE" and side in ("start", "end"), "指定直线端点")
                 return Point(xy(line.dxf.get(side)))
-            a, b, target = end("构件"), end("支座"), Point(r["接点"])
+            a, target = end("构件"), Point(r["接点"])
+            if r["支座端"] == "沿线":
+                need(obj("支座").dxftype() in ("LINE", "LWPOLYLINE"), "支座须为线")
+                b = geom(obj("支座"), tol)
+            else:
+                b = end("支座")
             distances = [a.distance(b), a.distance(target), b.distance(target)]
             record(distances, max(distances) <= tol)
         elif kind == "开启":
@@ -158,6 +177,32 @@ def inspect(doc, rules):
                       ends[0].distance(Point(r["开启点"]))]
             record(errors, max(errors) <= tol)
         elif kind == "剖面":
+            if "分界段" in r:
+                segment = LineString(r["分界段"])
+                need(segment.length > 2*tol and r["轮廓层"]
+                     and type(r["应有"]) is bool, "缺有效分界段、图层或预期")
+                lines = [geom(t,tol) for t in model if t.dxftype() in ("LINE","LWPOLYLINE")
+                         and t.dxf.layer in r["轮廓层"]]
+                need(lines, "指定轮廓层无可核线段")
+                # 排除端部相交，不以横穿的一条线判定整段重合。
+                core = LineString([segment.interpolate(tol), segment.interpolate(segment.length-tol)])
+                need(len(r["分界段"]) == 2, "分界段限直线")
+                dx, dy = (b-a for a,b in zip(segment.coords[0], segment.coords[-1]))
+                # 仅保留沿目标方向的分段，剔除斜穿折断线和横向引线。
+                aligned = []
+                for line in lines:
+                    if line.distance(core) > tol:
+                        continue
+                    for a,b in zip(line.coords, list(line.coords)[1:]):
+                        piece = LineString([a,b])
+                        cross = abs(dx*(b[1]-a[1]) - dy*(b[0]-a[0]))
+                        if piece.length and cross <= tol * piece.length:
+                            aligned.append(piece)
+                near = unary_union(aligned).buffer(tol)
+                overlap = core.intersection(near).length
+                record(["重合长度", overlap, core.length],
+                       core.length-overlap <= tol if r["应有"] else overlap <= 2*tol)
+                continue
             pt = Point(r["采样点"])
             need(r["角色"] in ("剖切", "投影", "空腔"), "不明剖面角色")
             layers = r["填充层"]
@@ -172,8 +217,18 @@ def inspect(doc, rules):
             need(isinstance(r["要素"], list) and r["要素"], "缺节点要素")
             zone = box(*r["范围"])
             for part in r["要素"]:
+                if "句柄" not in part:
+                    label = part["文字"].strip()
+                    need(label and part["图元"] in ("文字", "TEXT", "MTEXT"), "无句柄仅可查节点文字")
+                    found = [t.dxf.handle for t in model if t.dxftype() in ("TEXT","MTEXT")
+                             and part["图元"] in ("文字", t.dxftype())
+                             and zone.covers(Point(xy(t.dxf.insert))) and label in t.plain_text()]
+                    record([r["部位"], label, found], bool(found))
+                    continue
                 t = ids.get(part["句柄"])
-                need(t is not None, name + " 缺节点要素")
+                if t is None:
+                    record([r["部位"], part["句柄"], "缺节点要素"], False)
+                    continue
                 ok = t.dxftype() == part["图元"]
                 if t.dxftype() in ("TEXT", "MTEXT"):
                     ok = (ok and bool(part["文字"].strip()) and part["文字"] in t.plain_text()
@@ -190,6 +245,40 @@ def inspect(doc, rules):
     return {"偏差": findings, "实测": measurements}
 
 
+def clues(before, after, delta):
+    """不按客户习惯定正误。给出定位线索，供逐区对照。"""
+    def summary(d):
+        m = d.modelspace()
+        return {"填充": dict(Counter(t.dxf.pattern_name for t in m.query("HATCH"))),
+                "直线和圆": dict(Counter(t.dxftype() for t in m if t.dxftype() in ("LINE", "CIRCLE"))),
+                "弧": sorted([[*xy(t.dxf.center), t.dxf.radius, *xy(t.start_point), *xy(t.end_point)]
+                              for t in m.query("ARC")]),
+                "文字": sorted([t.plain_text() for t in m if t.dxftype() in ("TEXT", "MTEXT")]),
+                "尺寸": Counter((round(t.get_measurement() * t.override().get("dimlfac", 1), 7),
+                                  t.dxf.text, t.override().get("dimpost", ""))
+                                 for t in m.query("DIMENSION") if t.dimtype in (0, 1))}
+    a, b = summary(before), summary(after)
+    def diff(key):
+        return {"前": a[key], "后": b[key]}
+    layers = {}
+    for step in ("移除或修改前", "新增或修改后"):
+        lines = Counter()
+        for row in delta[step]:
+            if row["类型"] in ("LINE", "LWPOLYLINE"):
+                lines[row["图层"]] += row["数量"]
+        layers[step] = dict(lines)
+    return {"A01图案": diff("填充"), "A02线段变动": layers,
+            "A03弧端变化": a["弧"] != b["弧"], "弧位置": diff("弧"),
+            "A04填充边界需比对": any(row["类型"] == "HATCH" for k in
+                ("移除或修改前","新增或修改后") for row in delta[k]),
+            "A05文字增删": {"新增": list((Counter(b["文字"])-Counter(a["文字"])).elements()),
+                        "删除": list((Counter(a["文字"])-Counter(b["文字"])).elements())},
+            "A06实体统计": diff("直线和圆"),
+            "A07线性尺寸数": [sum(x["尺寸"].values()) for x in (a,b)],
+            "线性尺寸值及前缀集合一致": bool(a["尺寸"]) and a["尺寸"] == b["尺寸"],
+            "A08": "仅为变化线索，须按位置核对支承、剖切、引注和编辑结果"}
+
+
 def read(path):
     need(Path(path).suffix.lower() == ".dxf", "先从同版DWG回读DXF")
     return ezdxf.readfile(path)
@@ -197,12 +286,30 @@ def read(path):
 
 def report(path, rules, baseline=None):
     doc = read(path)
-    result = inspect(doc, rules)
+    result = {"偏差": [], "实测": [], "未核": []}
+    need(isinstance(rules, list), "检查项须为数组")
+    for i, rule in enumerate(rules, 1):
+        try:
+            one = inspect(doc, [rule])
+            for key in one:
+                result[key].extend(one[key])
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+            result["未核"].append([i, str(exc)])
+    if not rules:
+        result["检查范围"] = "无实测计划，不能判定通过"
+    elif result["未核"]:
+        result["检查范围"] = "存在未核项，不能放行"
+    else:
+        result["检查范围"] = "局部实测，仍需专业复核"
+    result["覆盖"] = sorted({v[0] for v in result["实测"]})
     result["回读摘要"] = digest(path)
     result["未展开块数"] = len(doc.modelspace().query("INSERT"))
     if baseline:
         result["原版摘要"] = digest(baseline)
-        result["差异"] = compare(read(baseline), doc)
+        prior = read(baseline)
+        result["差异"] = compare(prior, doc)
+        result["复查线索"] = clues(prior, doc, result["差异"])
+        result["覆盖"].append("A07")
     return result
 
 
@@ -239,10 +346,13 @@ def verify(plan, review, artifact, obj):
     need(Path(review["回读"]).is_absolute(), "回读需绝对路径")
     data = report(review["回读"], rules, prior)
     need(data == review["程序报告"], "建筑回读或程序报告已变化")
+    need(not data["未核"], "建筑存在未核项 " + str(data["未核"]))
     need(not data["偏差"], "建筑实测异常 " + str(data["偏差"]))
     if data["未展开块数"] or (prior and any(data["差异"]["需展开"])):
         need(review["专业核查"]["A08"].get("块内核查", "").strip(), "缺块内核查")
     if prior:
+        need(review["专业核查"]["A07"].get("处置", "").strip(),
+             "A07 须记录差异处置或无差异理由")
         need(data["原版摘要"] != data["回读摘要"], "禁止用同一文件自比")
 
 
@@ -255,4 +365,4 @@ if __name__ == "__main__":
     plan = json.loads(args.plan.read_text("utf-8-sig")) if args.plan else {}
     result = report(args.回读, plan.get("检查项", []), args.before or plan.get("原版"))
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    raise SystemExit(int(bool(result["偏差"])))
+    raise SystemExit(2 if not args.plan or not result["实测"] or result["未核"] else int(bool(result["偏差"])))
