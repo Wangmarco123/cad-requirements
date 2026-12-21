@@ -72,6 +72,14 @@ def run(folder,mode):
     building_verify(plans[obj],row.get("建筑复核"),row["摘要"],obj)
     if path.suffix.lower()==".dxf":
      need(row["建筑复核"]["程序报告"]["回读摘要"]==row["摘要"],"直接交付的DXF版本不一致")
+   if "原生打印计划" in a or "原生打印复核" in row or a.get("原生打印必查") is True:
+    from native_plot import verify as plot_verify
+    plans=a.get("原生打印计划",{})
+    need(set(plans)==set(a["对象"]), k+" 原生打印计划与对象不匹配")
+    need(row.get("原生打印复核"), k+" 缺原生打印复核")
+    plot_verify(plans[obj],row["原生打印复核"],path)
+    if "建筑复核" in row:
+     need(row["原生打印复核"]["程序报告"]["回读摘要"]==row["建筑复核"]["程序报告"]["回读摘要"], "建筑与打印回读不一致")
    from landscape import garden,inspect_doc
    if garden(a['要求']) or a.get('专业')=='08' or '园林计划' in a or '园林复核' in row:
     plan=a['园林计划']
