@@ -33,6 +33,7 @@ def run(folder,mode):
  from specialties import suggest
  if mode=="plan":
   for k,a in active.items():
+   if "型架计划" in a or "装配型架" in a["要求"]:print(k,"核对型架计划及装配工艺、引用与步骤证据",file=sys.stderr)
    from landscape import garden
    if setting(a):print(k,"02 装饰放线 逐对象提交放线计划和放线复核",file=sys.stderr)
    if bim(a):print(k,'建筑三维 BIM01–BIM18 逐对象建计划及原生回读',file=sys.stderr)
@@ -73,6 +74,13 @@ def run(folder,mode):
   for code in sorted(cards):
    check_cards(active[code]["工序计划"], obs[code])
  for k,a in active.items():
+  if result.get("用途","final")=="final" and ("装配型架" in a["要求"] or a.get("专项")=="航空型架"):
+   if any(Path(r.get("文件","")).suffix.lower()==".catproduct" for r in result["核对"][k].values()):
+    need("型架计划" in a,k+" 缺型架计划")
+  if "型架计划" in a or any("型架复核" in r for r in result["核对"][k].values()):
+   from airframe import verify as verify_frame
+   need(set(a.get("型架计划",{}))==set(a["对象"]),k+" 型架计划不全")
+   for obj in a["对象"]:verify_frame(a["型架计划"][obj],result["核对"][k][obj])
   mineral = "选矿计划" in a or a.get("专业")=="07"
   if mineral:
    from mineral import audit

@@ -7,7 +7,7 @@ from screen import screen
 def enforce(path, review):
     p = Path(path)
     ext = p.suffix.lower()
-    if ext not in (".pdf",".step",".stp",".dxf",".sldprt",".sldasm",".slddrw",".ipt",".iam",".catpart",".catproduct",".prt",".x_t",".x_b",".iges",".igs"):
+    if ext not in (".pdf",".step",".stp",".dxf",".sldprt",".sldasm",".slddrw",".ipt",".iam",".catpart",".catproduct",".catdrawing",".prt",".x_t",".x_b",".iges",".igs"):
         return
     digest = sha(p)
     records = review.get("初筛",{}).get(digest,{})

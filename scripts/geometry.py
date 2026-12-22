@@ -9,6 +9,8 @@ from collections import defaultdict
 
 def model(path):
     import cadquery as cq
+    from airframe import check_step
+    check_step(path)
     parts = cq.importers.importStep(str(path)).vals()
     solids = [s for part in parts for s in part.Solids()]
     if not solids or any(not s.isValid() for s in solids):
