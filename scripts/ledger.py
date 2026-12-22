@@ -38,6 +38,8 @@ def run(folder,mode):
    if garden(a['要求']):print(k,'第八专业 园林 L01–L16',file=sys.stderr)
    if "市政检查" in a or any(t in a["要求"] for t in ("道路竖向","道路横断面","交叉口","桥跨","管线净距")):
     print(k,"04 道路桥梁市政，按适用项建立市政检查",file=sys.stderr)
+   if "传动计划" in a or "二级圆柱" in a["要求"] or "分流式" in a["要求"]:
+    print(k,"整套传动核查按对象登记传动计划，单图另核适用项",file=sys.stderr)
    hits=suggest(a["要求"])
    if hits:print(k,"建议专项",",".join(hits),file=sys.stderr)
   return
@@ -75,6 +77,15 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if "传动计划" in a or "传动复核" in row:
+    from geartrain import verify as gear_verify
+    need(set(a["传动计划"])==set(a["对象"]), "传动计划对象不全")
+    plan=a["传动计划"][obj]
+    report=row["传动复核"]
+    need(plan["layout"]==report["layout"] and set(plan["links"])<=set(report["links"]), "传动计划不匹配")
+    need(all(report.get(f)==v for f,v in plan["inputs"].items()) and
+         {"F","v","D","hours","speedTolerance"}<=plan["inputs"].keys(), "传动输入已改变")
+    gear_verify(report,row["摘要"])
    if bim(a) or "建筑三维复核" in row:
     plans=a.get("建筑三维计划",{})
     need(set(plans)==set(a["对象"]),k+" 缺建筑三维计划")
