@@ -18,6 +18,12 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".mechatronics.json"):
+        from mechatronics import calculate
+        try:
+            return {CAD:{"退出码":0,"初筛":calculate(json.loads(p.read_text("utf-8-sig")))}}
+        except Exception as exc:
+            return {CAD:{"未核":str(exc)}}
     if p.name.lower().endswith(".landscape.json"):
         from landscape import inspect_doc
         try:

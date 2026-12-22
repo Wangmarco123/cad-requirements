@@ -1,5 +1,7 @@
 # CAD Requirements · CAD 与三维项目核查技能
 
+[自动化机械、输送设备、同步带传动、双曲柄运动学、PLC 梯形图及机电联查](references/mechatronics.md) · [合成输入](examples/mechatronics.json) · [电控专项](references/06-电气控制.md)
+
 02 室内装饰测量、CAD放线图、全投影放样、十字轴线、墙体定位、装修一米线、完成面与机电末端放线先读[装饰施工放线](references/装饰施工放线.md)。专项填装饰放线，按对象运行 setting_out.py，放线计划和放线复核接入 ledger 与两种 release 用途。道路、园林放样按原专业。
 
 

@@ -42,6 +42,11 @@ def run(folder,mode):
     print(k,"04 道路桥梁市政，按适用项建立市政检查",file=sys.stderr)
    if "传动计划" in a or "二级圆柱" in a["要求"] or "分流式" in a["要求"]:
     print(k,"整套传动核查按对象登记传动计划，单图另核适用项",file=sys.stderr)
+   if "机电计划" in a or a.get("专项")=="机电" or any(x in a["要求"].upper() for x in ("PLC","步进梁","输送","双曲柄","同步带","梯形图","自动送料")):
+    print(k,"T01–T08、P01–P12 按工况选择机电计划，非适用项另记依据",file=sys.stderr)
+    if "机电计划" in a:
+     from mechatronics import calculate
+     calculate(a["机电计划"])
    if "夹具计划" in a or any(t in a["要求"] for t in ("专用夹具","夹具装配","夹具体","铣床夹具")):
     print(k,"J01–J12 先核夹具工况和适用性，登记夹具计划",file=sys.stderr)
    if "机床计划" in a or a.get("专项")=="机床" or any(t in a["要求"] for t in ("主轴箱","机床主轴","变速箱","毛坯图","工艺尺寸链")):
@@ -76,6 +81,10 @@ def run(folder,mode):
   rules=a.get("图面检查",{})
   need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
+  if "机电计划" in a or a.get("专项")=="机电" or any("机电复核" in r for r in result["核对"][k].values()):
+   from mechatronics import verify as mechatronics_verify
+   need("机电计划" in a,k+" 缺机电计划")
+   mechatronics_verify(a["机电计划"],result["核对"][k])
   if "夹具计划" in a or a.get("专项")=="夹具" or any("夹具复核" in r for r in result["核对"][k].values()):
    from fixture import verify as fixture_verify
    need("夹具计划" in a,k+" 缺夹具计划")
