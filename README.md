@@ -1,5 +1,8 @@
 # CAD Requirements · CAD 与三维项目核查技能
 
+02 室内装饰测量、CAD放线图、全投影放样、十字轴线、墙体定位、装修一米线、完成面与机电末端放线先读[装饰施工放线](references/装饰施工放线.md)。专项填装饰放线，按对象运行 setting_out.py，放线计划和放线复核接入 ledger 与两种 release 用途。道路、园林放样按原专业。
+
+
 [机械加工工序卡](references/机械加工工序卡.md) · [合成示例](examples/process_card.json) · [回归测试](scripts/test_process_cards.py)
 
 **从客户的每一条要求，追到最终图纸上的具体位置。** 适合用智能体协助绘图、建模、改图和交付的设计人员，也可以单独运行 Python 检查程序。
