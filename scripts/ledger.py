@@ -40,6 +40,8 @@ def run(folder,mode):
     print(k,"04 道路桥梁市政，按适用项建立市政检查",file=sys.stderr)
    if "传动计划" in a or "二级圆柱" in a["要求"] or "分流式" in a["要求"]:
     print(k,"整套传动核查按对象登记传动计划，单图另核适用项",file=sys.stderr)
+   if "机床计划" in a or a.get("专项")=="机床" or any(t in a["要求"] for t in ("主轴箱","机床主轴","变速箱","毛坯图","工艺尺寸链")):
+    print(k,"机械 M01–M12 按适用工况建机床计划和机床复核",file=sys.stderr)
    hits=suggest(a["要求"])
    if hits:print(k,"建议专项",",".join(hits),file=sys.stderr)
   return
@@ -70,6 +72,10 @@ def run(folder,mode):
   rules=a.get("图面检查",{})
   need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
+  if "机床计划" in a or a.get("专项")=="机床" or any("机床复核" in r for r in result["核对"][k].values()):
+   from machine_tool import verify as machine_verify
+   need("机床计划" in a,k+" 缺机床计划")
+   machine_verify(a["机床计划"],result["核对"][k])
   for obj in a["对象"]:
    row=result["核对"].get(k,{}).get(obj,{})
    if not (row.get("状态")=="通过" and row.get("位置","").strip() and row.get("证据","").strip()):
