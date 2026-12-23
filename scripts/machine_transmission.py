@@ -116,5 +116,11 @@ def drive(p):
             out[key+".loads"] = loads
             if "limitNm" in p:
                 out[key+".availableNm"] = min(num(p["limitNm"]), loads[-1][1])
+    if "demandNm" in p:
+        duties = p["demandNm"]
+        need(set(duties) == {k[:-6] for k in out if k.endswith(".loads")}, "逐挡需求不完整")
+        for key, demand in duties.items():
+            available = out.get(key+".availableNm", out[key+".loads"][-1][1])
+            need(num(demand, zero=True) <= available, key+" 需求超过可用转矩")
     out["centers"] = centers
     return out

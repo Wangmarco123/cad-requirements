@@ -31,6 +31,8 @@ def run(folder,mode):
  from building_release import required as bim,verify as bim_verify
  from setting_out import required as setting,verify as setting_verify
  from specialties import suggest
+ from creation import verify as check_creation
+ check_creation(active)
  if mode=="plan":
   for k,a in active.items():
    if "型架计划" in a or "装配型架" in a["要求"]:print(k,"核对型架计划及装配工艺、引用与步骤证据",file=sys.stderr)
@@ -65,6 +67,7 @@ def run(folder,mode):
    _,errors=audit(a["市政检查"])
    need(not errors,k+" 市政检查 "+str(errors))
  from evidence import segment_issues,pdf_issues
+ check_creation(active,result["核对"])
  problems=segment_issues(active,result["核对"])
  cards={k for k,a in active.items() if "工序计划" in a}
  if cards or "工序回读" in result:

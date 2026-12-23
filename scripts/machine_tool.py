@@ -17,6 +17,18 @@ def spindle(p):
         need(big < nose and (nose-big)/2 >= p["minWall"], "锥口壁厚不足")
         result["usable"] = (big-bore)*inverse
         need(result["usable"] >= length-1e-9, "通孔侵入有效锥面")
+    if "slots" in p:
+        need(p["slots"], "缺槽段")
+        for name, section in p["slots"].items():
+            start, end, outside, depth = section
+            num(start, zero=True)
+            num(end, start)
+            inner = bore
+            if "taper" in p and start < length:
+                inner = max(inner, big-start/inverse)
+            wall = (num(outside)-inner)/2-num(depth)
+            need(wall >= p["minWall"], "槽底余壁不足 "+name)
+            result["wall."+name] = wall
     if "beam" in p:
         span, overhang, force, modulus, max_disp, max_slope = map(num, p["beam"])
         ei = modulus*inertia
@@ -98,6 +110,8 @@ def route(p):
         need(not have.intersection(add), "重复形成特征")
         have.update(add)
     need(seen and have == set(p["final"]), "末态不符")
+    if "cards" in p:
+        need(p["cards"] == [step[0] for step in p["steps"]], "总图卡号或工序顺序错误")
     return {"steps": len(seen)}
 
 
