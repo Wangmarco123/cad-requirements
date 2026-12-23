@@ -1,0 +1,9 @@
+{"type":"straight90_standard","gears":[
+{"z":18,"m":2,"pressure":20,"angle":36.87,"pitch":36,"tip":39.2,"cone":30,"width":8,"axis":[1,0,0],"apex":[0,0,0],"back":[24,0,0]},
+{"z":24,"m":2,"pressure":20,"angle":53.13,"pitch":48,"tip":50.4,"cone":30,"width":8,"axis":[0,1,0],"apex":[0,0,0],"back":[0,18,0]}],
+"bearings":[{"catalog":[30,62,17],"source":"合成目录","shaft":30,"seat":62,"total":17,"direction":1,"design":1}],
+"holes":[{"base":[13,54],"lid":[13,54]}],
+"fits":[{"name":"止口","part":62,"assembly":62},{"name":"键宽","part":10,"assembly":10}],
+"chains":[{"segments":[10,26,18],"total":54}],
+"parts":[{"id":"A","standard":false,"count":1}],"instances":["A"],"sheets":["A"],
+"measures":[{"kind":"实测","raw":54,"value":54,"verified":true,"source":"合成记录"}]}
