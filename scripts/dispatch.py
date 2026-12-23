@@ -18,6 +18,13 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".plough.json"):
+        import plough
+        try:
+            data=plough.calculate(json.loads(p.read_text("utf-8-sig")))
+            return {CAD:{"退出码":0,"计算摘要":plough.digest(data),"单体阻力N":data["force_N"]}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     from graduation_design import plan, routes as grad_routes
     if p.name.lower().endswith(".mechanical.json"):
         try:

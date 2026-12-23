@@ -2,6 +2,7 @@ from pathlib import Path
 import sys,json,tempfile,subprocess,hashlib,zipfile
 import pymupdf as pdf
 script=Path(__file__).resolve().parent
+subprocess.run([sys.executable,"-B",str(script/"test_plough.py")],check=True)
 with tempfile.TemporaryDirectory() as tmp:
  r=Path(tmp);stage=r/'stage';stage.mkdir()
  def put(n,x):(r/n).write_text(json.dumps(x),encoding='utf8')

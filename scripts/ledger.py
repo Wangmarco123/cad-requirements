@@ -35,9 +35,13 @@ def run(folder,mode):
  from specialties import suggest
  from creation import verify as check_creation
  check_creation(active)
+ import plough
  import graduation_design as grad
  if mode=="plan":
   for k,a in active.items():
+   if plough.applies(a):
+    print(k,"铧式犁曲面，登记犁体计划与逐对象犁体复核",file=sys.stderr)
+    if "犁体计划" in a:plough.calculate(a["犁体计划"])
    scopes=grad.routes(a)
    if scopes or "机械专项计划" in a:
     print(k,"机械专项计划",sorted(scopes),"按适用性核 G01–G16、T09–T24，登记另法及不适用依据",file=sys.stderr)
@@ -104,6 +108,8 @@ def run(folder,mode):
   rules=a.get("图面检查",{})
   need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
+  if plough.applies(a) or any("犁体复核" in r for r in result["核对"][k].values()):
+   plough.verify(a,result["核对"][k])
   if grad.routes(a) or "机械专项计划" in a or any("机械专项复核" in r for r in result["核对"][k].values()):
    grad.verify(a,result["核对"][k])
   if "机电计划" in a or a.get("专项")=="机电" or any("机电复核" in r for r in result["核对"][k].values()):
