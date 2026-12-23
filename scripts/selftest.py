@@ -49,3 +49,5 @@ with tempfile.TemporaryDirectory() as tmp:
  pages.pop()
  data['初筛']={}
  test('预览初筛未处理',False)
+
+subprocess.run([sys.executable,"-B",str(script/"test_outline.py")],check=True)
