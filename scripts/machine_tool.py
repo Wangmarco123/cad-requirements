@@ -152,6 +152,14 @@ CHECKS = dict(M01=motion, M02=drive, M03=assembly, M04=spindle, M05=clutch,
               M10=time_calc, M11=fixture)
 
 
+def variable(case):
+    from variable_drive import check
+    return check(case, CHECKS)
+
+
+CHECKS["V"] = variable
+
+
 def calculate(plan):
     need(plan and set(plan) <= CHECKS.keys(), "机床计划缺失或未知专项")
     out = {}
@@ -173,6 +181,11 @@ def calculate(plan):
 
 def verify(plan, rows):
     out = calculate(plan["cases"])
+    for key, case in plan["cases"].get("V", {}).items():
+        from variable_drive import bind
+        bind(case, rows, key)
+        need(any(link[0] == "V."+key+".rangeP" and case["record"] in link[2]
+                 for link in plan["links"].values()), "缺恒功率范围实测联查")
     topics = plan["reviews"]
     need(set(topics) == set(rows) and plan["links"], "机床对象或联查项缺失")
     covered = set()

@@ -4,6 +4,8 @@ def load(p):return json.loads(p.read_text(encoding="utf-8-sig"))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def need(v,msg):
  if not v:raise ValueError(msg)
+def continuous(a):
+ return a.get("专项")=="无级主传动" or (a.get("专项")!="局部复绘" and any(t in a["要求"] for t in ("无级变速主传动","无级调速主传动","无级主传动")))
 def run(folder,mode):
  root=Path(folder).resolve()
  active={};seen=set();history=[]
@@ -52,6 +54,11 @@ def run(folder,mode):
      calculate(a["机电计划"])
    if "夹具计划" in a or any(t in a["要求"] for t in ("专用夹具","夹具装配","夹具体","铣床夹具")):
     print(k,"J01–J12 先核夹具工况和适用性，登记夹具计划",file=sys.stderr)
+   if continuous(a) or any(t in a["要求"] for t in ("制造综合课程设计","恒功率调速","加工仿真","仿真加工")):
+    if a.get("机床计划",{}).get("cases",{}).get("V"):
+     from machine_tool import calculate as machine_calculate
+     machine_calculate(a["机床计划"]["cases"])
+    print(k,"V01–V18 无级主传动按机床计划 cases.V 登记，数控和仿真按实际范围核查",file=sys.stderr)
    if "机床计划" in a or a.get("专项")=="机床" or any(t in a["要求"] for t in ("主轴箱","机床主轴","变速箱","毛坯图","工艺尺寸链")):
     print(k,"机械 M01–M12 按适用工况建机床计划和机床复核",file=sys.stderr)
    hits=suggest(a["要求"])
@@ -100,6 +107,8 @@ def run(folder,mode):
    from fixture import verify as fixture_verify
    need("夹具计划" in a,k+" 缺夹具计划")
    fixture_verify(a["夹具计划"],result["核对"][k])
+  if continuous(a):
+   need(a.get("机床计划",{}).get("cases",{}).get("V"),k+" 缺无级主传动工况")
   if "机床计划" in a or a.get("专项")=="机床" or any("机床复核" in r for r in result["核对"][k].values()):
    from machine_tool import verify as machine_verify
    need("机床计划" in a,k+" 缺机床计划")
