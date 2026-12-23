@@ -18,6 +18,12 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    from graduation_design import plan, routes as grad_routes
+    if p.name.lower().endswith(".mechanical.json"):
+        try:
+            return {CAD:{"退出码":0,"初筛":plan(json.loads(p.read_text("utf-8-sig")))}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     if p.name.lower().endswith(".mechatronics.json"):
         from mechatronics import calculate
         try:
@@ -65,6 +71,9 @@ def run(path,brief):
     from landscape import garden,CAT
     if garden(brief):
         result.setdefault(CAD,{}).update({"专业":"08","园林专项":CAT,"需园林计划":True})
+    scopes=grad_routes({"要求":brief})
+    if scopes:
+        result.setdefault(CAD,{})["机械专项计划"]=sorted(scopes)
     hits=suggest(brief)
     if hits:
         result.setdefault(CAD,{}).update({"建议专项":hits,"需工程计划":True})
