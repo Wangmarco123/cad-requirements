@@ -21,6 +21,8 @@ def routes(a):
     if a.get("专项") == "局部复绘" and a.get("范围依据", "").strip():
         return scopes
     if a.get("专项") == "机械毕设" or (
+        "综合设计" in text and re.search("机械臂|机械手|dobot", text, re.I)
+    ) or (
         re.search("毕业设计|毕业论文|毕设|课程设计|机械类论文", text) and
         (a.get("专业") == "01" or re.search("机械|机电|机构|减速器|机床|输送|装置|传动|机械臂|自动化设备", text))
     ):
