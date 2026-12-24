@@ -2,6 +2,7 @@ from pathlib import Path
 import sys,json,tempfile,subprocess,hashlib,zipfile
 import pymupdf as pdf
 script=Path(__file__).resolve().parent
+subprocess.run([sys.executable,"-B",str(script/"test_motor_drive.py")],check=True)
 subprocess.run([sys.executable,"-B",str(script/"test_assembly_details.py")],check=True)
 subprocess.run([sys.executable,"-B",str(script/"test_fasteners.py")],check=True)
 subprocess.run([sys.executable,"-B",str(script/"test_arm.py")],check=True)
