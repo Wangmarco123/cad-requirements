@@ -361,8 +361,15 @@ if __name__ == "__main__":
     parser.add_argument("回读")
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--before")
+    parser.add_argument("--joins", action="store_true", help="全图二维接线初筛")
     args = parser.parse_args()
     plan = json.loads(args.plan.read_text("utf-8-sig")) if args.plan else {}
+    if args.joins:
+        from architectural_joins import scan
+        data = scan(read(args.回读), **plan.get("接线参数", {}))
+        data["回读摘要"] = digest(args.回读)
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        raise SystemExit(2 if not data["实测图元数"] or data["未展开"] else int(bool(data["线索"])))
     result = report(args.回读, plan.get("检查项", []), args.before or plan.get("原版"))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     raise SystemExit(2 if not args.plan or not result["实测"] or result["未核"] else int(bool(result["偏差"])))
