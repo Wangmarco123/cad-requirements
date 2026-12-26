@@ -363,10 +363,19 @@ if __name__ == "__main__":
     parser.add_argument("--before")
     parser.add_argument("--joins", action="store_true", help="全图二维接线初筛")
     parser.add_argument("--zones", action="store_true", help="源图分区构件复查")
+    parser.add_argument("--supports", action="store_true", help="门轴支承与踏步穿墙初筛")
     args = parser.parse_args()
+    if args.supports and (args.joins or args.zones):
+        parser.error("门轴支承应单独执行")
     if args.zones and (args.joins or not args.plan):
         parser.error("--zones 需单独使用并提供 --plan")
     plan = json.loads(args.plan.read_text("utf-8-sig")) if args.plan else {}
+    if args.supports:
+        from opening_support import inspect
+        data = inspect(read(args.回读), **plan.get("支承参数", {}))
+        data["回读摘要"] = digest(args.回读)
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        raise SystemExit(2 if data["未展开"] or not (data["门弧数"] or data["梯线数"]) else int(bool(data["线索"])))
     if args.zones:
         from architectural_zones import inspect_zones
         rows = inspect_zones(read(args.回读), plan.get("源图分区"))
