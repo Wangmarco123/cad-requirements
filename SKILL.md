@@ -89,7 +89,7 @@ description: 机械臂综合设计、运动规划、学号选行、关节反算�
 
 ## 建筑与室内装修
 
-建筑平立剖、总平面及返图按[建筑接线与全图复查](references/建筑接线.md)分区核查，逐张执行 scripts/architecture.py --joins，另核未展开项和用户标记外区域。总平补核 GB/T 50103-2010。
+建筑平立剖、总平面及返图按[建筑接线与全图复查](references/建筑接线.md)分区核查，逐张执行 scripts/architecture.py --joins，另核未展开项和用户标记外区域。总平补核 GB/T 50103-2010。客户圈选或图像复绘先按原图建源图分区，再单独执行 scripts/architecture.py --zones，核漏画梯段、井道及误入的停车线，不能只查已有线头。
 
 02 室内装饰测量、CAD放线图、全投影放样、十字轴线、墙体定位、装修一米线、完成面与机电末端放线先读[装饰施工放线](references/装饰施工放线.md)。专项填装饰放线，按对象运行 setting_out.py，放线计划和放线复核接入 ledger 与两种 release 用途。道路、园林放样按原专业。
 
