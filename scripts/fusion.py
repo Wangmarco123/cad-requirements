@@ -8,7 +8,9 @@ from fab_geometry import contours, dependencies, delta
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = json.loads((ROOT / "references/scenes.json").read_text("utf8"))
+import measure76, profiles76, native76, toolpath76
 OPS = dict(
+    profile=profiles76.assembly,loft=profiles76.loft,native=native76.run,path=toolpath76.check,
     cut=cut,
     cabinet=cabinet,
     pcb=pcb,
@@ -95,7 +97,8 @@ def peer(role, item):
     if role == "visual" and not (path / "scripts/fab_peer.py").exists():
         path = path / "skills" / PEERS[role]
     f = path / "scripts/fab_peer.py"
-    h = sha(item["path"])
+    internal=role=='model' and item.get('mode')=='profile' and not item.get('path')
+    h = digest(item['profile']) if internal else sha(item["path"])
     need(item["sha256"] == h, "关联文件已变")
     r = subprocess.run(
         [sys.executable, "-B", "-X", "utf8", str(f)],
@@ -104,13 +107,17 @@ def peer(role, item):
         encoding="utf8",
         timeout=120,
     )
-    need(r.returncode == 0 and sha(item["path"]) == h, role + " " + r.stderr[-250:])
+    need(r.returncode == 0 and (internal or sha(item["path"]) == h), role + " " + r.stderr[-250:])
     return json.loads(r.stdout)
 
 
 def compute(plan):
     need(plan["revision"].strip() and plan["project"].strip(), "项目版本")
     cases = {k: compare(k, v) for k, v in plan.get("cases", {}).items()}
+    measured={}
+    for code,rows in plan.get('cases',{}).items():
+        for row in rows:
+            if "proof" in row:measured.setdefault(code,{})[row["id"]]=measure76.inspect(code,row["actual"],row["proof"])
     results = {}
     evidence = {}
     for job in plan["jobs"]:
@@ -128,6 +135,8 @@ def compute(plan):
         ):
             evidence[k + ":" + name] = sha(p[name])
         results[k] = OPS[op](p)
+        for part in results[k].get('profiles',{}).values():
+            part['solid']=peer('model',dict(mode='profile',profile=part,sha256=digest(part)))
     need(results or cases, "缺任务")
     linked = {}
     for link in plan.get("links", []):
@@ -139,6 +148,12 @@ def compute(plan):
             item["revision"] == plan["revision"] and key not in linked,
             "重复联查或版本不符",
         )
+        if "profiles" in owner:
+            part=owner['profiles'][item['id']]
+            if role in ('model','visual'):
+                item['profile']=part
+                item['mode']='profile' if role=='model' else 'mask'
+            elif role=='animation':need(item['mode']=='continuous','异形件需连续轨迹')
         if "parts" in owner:
             part = next((r for r in owner["parts"] if r["id"] == item["id"]), None)
             need(part, "拆单实例不存在")
@@ -158,7 +173,7 @@ def compute(plan):
             need(roles and all((name, obj, r) in linked for r in roles), "缺联查结果")
     data = dict(
         results=results,
-        comparison=cases,
+        comparison=cases,measured=measured,
         files=evidence,
         links=[dict(job=k[0], id=k[1], role=k[2], report=v) for k, v in linked.items()],
     )
@@ -173,10 +188,14 @@ def verify(a, row, obj, mode):
     out = compute(plan)
     need(mode in ("preview", "final") and not plan.get("example"), "用途或演示数据")
     ops = {j["op"] for j in plan["jobs"]}
+    if mode=='final':
+        for code,rows in plan.get('cases',{}).items():
+            need(len(out['measured'].get(code,{}))==len(rows),'缺专项实测证据 '+code)
     if a.get("专业") == "13":
-        need(ops & {"cut", "cabinet"}, "缺拆单")
+        need(ops & {"cut", "cabinet","profile","loft"}, "缺拆单")
     if a.get("专业") == "14":
         need("pcb" in ops, "缺PCB")
+        if mode=="final":need("native" in ops,"缺原生 ERC/DRC")
     need(
         r["object"] == obj
         and r["sha256"] == row["摘要"]
@@ -222,6 +241,8 @@ def export(plan, path):
         json.dumps(out, ensure_ascii=False, indent=2), "utf8"
     )
     for i, r in enumerate(out["results"].values(), 1):
+        if "profiles" in r:
+            profiles76.export(r,path/f'profile-{i}')
         if "parts" not in r:
             continue
         from panel_dxf import write_panels

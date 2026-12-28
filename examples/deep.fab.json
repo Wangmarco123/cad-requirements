@@ -1,0 +1,108 @@
+{
+  "example": true,
+  "revision": "V1",
+  "project": "DEMO",
+  "jobs": [
+    {
+      "op": "profile",
+      "id": "unit",
+      "params": {
+        "panels": [
+          {
+            "id": "A1",
+            "material": "demo",
+            "grain": "v",
+            "qty": 1,
+            "thickness": 18,
+            "bands": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "hardware": {
+              "joint": 1
+            },
+            "outline": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                0
+              ],
+              [
+                100,
+                50
+              ],
+              [
+                50,
+                50
+              ],
+              [
+                50,
+                100
+              ],
+              [
+                0,
+                100
+              ]
+            ],
+            "windows": [
+              [
+                [
+                  60,
+                  10
+                ],
+                [
+                  70,
+                  10
+                ],
+                [
+                  70,
+                  20
+                ],
+                [
+                  60,
+                  20
+                ]
+              ]
+            ],
+            "drills": [
+              {
+                "diameter": 6,
+                "depth": 24,
+                "id": "edge",
+                "face": "side",
+                "segment": 0,
+                "along": 24,
+                "z": 9,
+                "margin": 1,
+                "type": "blind",
+                "source": "demo",
+                "group": "join"
+              },
+              {
+                "diameter": 12,
+                "depth": 12,
+                "id": "cup",
+                "face": "A",
+                "xy": [
+                  25,
+                  21
+                ],
+                "margin": 1,
+                "type": "blind",
+                "source": "demo",
+                "group": "join"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
