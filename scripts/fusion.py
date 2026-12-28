@@ -9,9 +9,9 @@ from fab_geometry import contours, dependencies, delta
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = json.loads((ROOT / "references/scenes.json").read_text("utf8"))
 import measure76, profiles76, native76, toolpath76
-import stock77
+import stock77,mill78
 def curve(p):return peer('model',dict(mode='curve',profile=p,sha256=digest(p)))
-OPS = dict(curve=curve,stock=stock77.simulate,
+OPS = dict(mill=mill78.simulate,curve=curve,stock=stock77.simulate,
     profile=profiles76.assembly,loft=profiles76.loft,native=native76.run,path=toolpath76.check,
     cut=cut,
     cabinet=cabinet,
@@ -151,12 +151,13 @@ def compute(plan):
             "重复联查或版本不符",
         )
         job=next(j for j in plan['jobs'] if j['id']==link['job'])
+        if job['op']=='mill' and role=='visual':item.update(mode='voxels',projection=owner['projection'])
         if job['op']=='stock' and role=='visual':item.update(mode='height',grid=owner['grid'])
         if job['op']=='curve' and role=='model':item.update(mode='curve',profile=job['params'])
         if job['op']=='curve' and role=='animation':
             item['mode']='continuous'
             traj=json.loads(Path(item['path']).read_text('utf8'))
-            need(all(t['mode']=='step' and any(z['job']==link['job'] and z['role']=='model' and z['item']['id']==item['id'] and z['item']['sha256']==t['moving_sha256'] for z in plan['links']) for t in traj['pairs']),'运动与实体不同版')
+            need(all(t['mode'] in ('step','chain') and any(z['job']==link['job'] and z['role']=='model' and z['item']['id']==item['id'] and z['item']['sha256']==t['moving_sha256'] for z in plan['links']) for t in traj['pairs']),'运动与实体不同版')
         if "profiles" in owner:
             part=owner['profiles'][item['id']]
             if role in ('model','visual'):
