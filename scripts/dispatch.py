@@ -18,6 +18,16 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    import civil_suite as civil
+    if p.name.lower().endswith('.civil.json') or p.suffix.lower()=='.ifc':
+        try:
+            if p.suffix.lower()=='.ifc':
+                data=civil.peer('model',dict(path=str(p)))
+                return {MODEL:{'退出码':0,'初筛':data},CAD:{'专业':'09','建议专项':['B03','B04','B05'],'需土木计划':True}}
+            data=civil.compute(json.loads(p.read_text('utf-8-sig')))
+            return {CAD:{'退出码':0,'初筛':data}}
+        except Exception as exc:
+            return {CAD:{'退出码':1,'未核':str(exc)}}
     if p.name.lower().endswith(".plough.json"):
         import plough
         try:
@@ -78,6 +88,8 @@ def run(path,brief):
     from landscape import garden,CAT
     if garden(brief):
         result.setdefault(CAD,{}).update({"专业":"08","园林专项":CAT,"需园林计划":True})
+    if civil.suggest(brief):
+        result.setdefault(CAD,{}).update({'土木专项':civil.suggest(brief),'需土木计划':True})
     scopes=grad_routes({"要求":brief})
     if scopes:
         result.setdefault(CAD,{})["机械专项计划"]=sorted(scopes)

@@ -1,0 +1,281 @@
+{
+  "project": "合成算例",
+  "region": "测试区",
+  "revision": "R1",
+  "cases": {
+    "B01": {
+      "disciplines": [
+        "建筑",
+        "结构"
+      ],
+      "matrix": "合成交叉表",
+      "issues": [
+        {
+          "id": "N1",
+          "sheet": "S1",
+          "discipline": "建筑与结构",
+          "problem": "标高不符",
+          "owner": "测试组",
+          "status": "已关闭",
+          "evidence": "S2复测"
+        }
+      ]
+    },
+    "B02": {
+      "nodes": [
+        {
+          "id": "A",
+          "datum": "统一基准",
+          "plan_mm": 20,
+          "elevation_mm": 20,
+          "section_mm": 20,
+          "detail_mm": 20,
+          "tol_mm": 0.2
+        }
+      ]
+    },
+    "B06": {
+      "items": [
+        {
+          "id": "W1",
+          "code": "TEST",
+          "unit": "m3",
+          "name": "墙",
+          "spec": "合成墙",
+          "source": "图1",
+          "rule": "按合成体积扣洞",
+          "dims_m": [
+            3,
+            2,
+            0.2
+          ],
+          "count": 1,
+          "deduct": 0.2
+        }
+      ]
+    },
+    "B07": {
+      "codes": [
+        "TEST"
+      ]
+    },
+    "B08": {
+      "rates": {
+        "TEST": {
+          "unit": "m3",
+          "source": "合成单价",
+          "period": "测试期",
+          "region": "测试区",
+          "basis": "同口径示例",
+          "yuan": 500,
+          "material_yuan": 300
+        }
+      }
+    },
+    "B09": {
+      "mode": "单筋矩形正截面",
+      "b_mm": 250,
+      "h0_mm": 450,
+      "fc_MPa": 14,
+      "fy_MPa": 360,
+      "alpha1": 1,
+      "xi_limit": 0.5,
+      "M_kNm": 80,
+      "min_As_mm2": 300,
+      "bars_mm": [
+        20,
+        20,
+        20
+      ]
+    },
+    "B10": {
+      "mode": "普通螺栓群轴心纯剪",
+      "V_kN": 100,
+      "n": 4,
+      "shear_kN": 30,
+      "bearing_kN": 32
+    },
+    "B11": {
+      "b_mm": 200,
+      "h_mm": 300,
+      "effects_kN": {
+        "G": 20,
+        "Q": 10
+      },
+      "combinations": [
+        {
+          "name": "合成",
+          "factors": {
+            "G": 1,
+            "Q": 1
+          }
+        }
+      ]
+    },
+    "B12": {
+      "mode": "矩形基础轴心受压",
+      "borehole": "Z1",
+      "F_total_kN": 400,
+      "b_m": 2,
+      "l_m": 2,
+      "fa_kPa": 120,
+      "layers": [
+        {
+          "id": "Z1-1",
+          "h_m": 2,
+          "Es_MPa": 10,
+          "delta_kPa": 60
+        }
+      ],
+      "psi": 1,
+      "allow_mm": 20
+    },
+    "B13": {
+      "crs": "测试独立坐标",
+      "datum": "测试高程基准",
+      "points": [
+        {
+          "id": "P1",
+          "design_m": [
+            0,
+            0,
+            1
+          ],
+          "measured_m": [
+            0.003,
+            0.004,
+            1.001
+          ]
+        }
+      ],
+      "xy_mm": 5,
+      "z_mm": 2
+    },
+    "B14": {
+      "z1_m": 2,
+      "z0_m": 1,
+      "run_m": 100,
+      "max_grade": 0.03,
+      "width_m": 2,
+      "depth_m": 1,
+      "slope": 0.002,
+      "manning_n": 0.025,
+      "design_m3s": 1
+    },
+    "B15": {
+      "tasks": [
+        {
+          "id": "A",
+          "days": 1,
+          "after": []
+        },
+        {
+          "id": "B",
+          "days": 2,
+          "after": [
+            "A"
+          ]
+        },
+        {
+          "id": "C",
+          "days": 1,
+          "after": [
+            "A"
+          ]
+        }
+      ]
+    },
+    "B16": {
+      "工程概况": "仅供合成回归，不作工程依据",
+      "施工部署": "仅供合成回归，不作工程依据",
+      "资源计划": "仅供合成回归，不作工程依据",
+      "施工方法": "仅供合成回归，不作工程依据",
+      "质量控制": "仅供合成回归，不作工程依据",
+      "安全措施": "仅供合成回归，不作工程依据",
+      "应急预案": "仅供合成回归，不作工程依据",
+      "环境保护": "仅供合成回归，不作工程依据",
+      "验收安排": "仅供合成回归，不作工程依据"
+    }
+  },
+  "basis": {
+    "B01": {
+      "standard": "测试规则",
+      "clause": "B01",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B02": {
+      "standard": "测试规则",
+      "clause": "B02",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B06": {
+      "standard": "测试规则",
+      "clause": "B06",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B07": {
+      "standard": "测试规则",
+      "clause": "B07",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B08": {
+      "standard": "测试规则",
+      "clause": "B08",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B09": {
+      "standard": "测试规则",
+      "clause": "B09",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B10": {
+      "standard": "测试规则",
+      "clause": "B10",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B11": {
+      "standard": "测试规则",
+      "clause": "B11",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B12": {
+      "standard": "测试规则",
+      "clause": "B12",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B13": {
+      "standard": "测试规则",
+      "clause": "B13",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B14": {
+      "standard": "测试规则",
+      "clause": "B14",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B15": {
+      "standard": "测试规则",
+      "clause": "B15",
+      "source": "合成回归",
+      "checked": true
+    },
+    "B16": {
+      "standard": "测试规则",
+      "clause": "B16",
+      "source": "合成回归",
+      "checked": true
+    }
+  },
+  "example": true
+}

@@ -38,8 +38,12 @@ def run(folder,mode):
  import plough
  import graduation_design as grad
  import arm_audit
+ import civil_suite as civil
  if mode=="plan":
   for k,a in active.items():
+   if civil.suggest(a['要求']) or a.get('专业') in civil.PRO or '土木计划' in a:
+    print(k,'建筑土木 B01–B16',civil.suggest(a['要求']),file=sys.stderr)
+    if '土木计划' in a:civil.validate(a)
    if plough.applies(a):
     print(k,"铧式犁曲面，登记犁体计划与逐对象犁体复核",file=sys.stderr)
     if "犁体计划" in a:plough.calculate(a["犁体计划"])
@@ -140,6 +144,9 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if a.get('专业') in civil.PRO or '土木计划' in a or '土木复核' in row or civil.suggest(a['要求']):
+    need('土木计划' in a and '土木复核' in row,k+' 缺土木计划或复核')
+    civil.verify(a,row,obj,result.get('用途','final'))
    if "传动计划" in a or "传动复核" in row:
     from geartrain import verify as gear_verify
     need(set(a["传动计划"])==set(a["对象"]), "传动计划对象不全")
