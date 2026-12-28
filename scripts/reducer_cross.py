@@ -92,6 +92,18 @@ def audit(plan):
         if name in drawings:raise ValueError('重复图纸')
         r=read(path,item.get('page',1),item.get('scale'),item.get('layer'))
         w=r.pop('words');drawings[name]=r
+        if 'auto' in item:
+            from atlas_auto import analyze
+            cfg=dict(item['auto'],path=path,page=item.get('page',1),sha256=r['sha256'])
+            for key in ('layer','scale'):
+                if key in item:cfg[key]=item[key]
+            detail=analyze(cfg)
+            r['auto']=detail
+            issues.extend(name+' '+v for v in detail['issues'])
+            if r['kind']=='shaft' and not r['steps'] and len(detail.get('axes',[]))==1:
+                hits=detail['axes'][0]
+                if hits and (len(hits)==1 or len(hits[0]['steps'])>len(hits[1]['steps'])):
+                    r.update(steps=hits[0]['steps'],length=hits[0]['length'])
         if item.get('kind',r['kind'])!=r['kind']:issues.append(name+' 图种冲突')
         if item.get('sha256',r['sha256'])!=r['sha256']:issues.append(name+' 摘要变化')
         text='|'.join(w)
