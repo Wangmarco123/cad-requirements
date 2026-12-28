@@ -4,6 +4,7 @@ description: 住宅设计、图纸排版、节点图库与跨图联查。闭环�
 ---
 
 ## 住宅专项
+墙身大样、泛水与分栏索引用 scripts/residential_section.py，按住宅专项核对材料、收口和图号。
 住宅立面、家具及构造深化使用 scripts/residential_finish.py，按 references/住宅专项.md 的细部表达核对开启、遮挡、对位与材料层。
 
 异形住宅、墙身材料、特殊楼梯及复杂屋面先读 references/住宅专项.md 复杂住宅段。使用 residential_complex.py 处理非矩形边界、独立材料层、转向梯和屋面分区。另核支承、净高和水力能力。
