@@ -39,8 +39,12 @@ def run(folder,mode):
  import graduation_design as grad
  import arm_audit
  import civil_suite as civil
+ import fusion
  if mode=="plan":
   for k,a in active.items():
+   if a.get('专业') in ('13','14') or '制造计划' in a:
+    print(k,'制造联查',list(fusion.search(str(a['要求'])))[:10],file=sys.stderr)
+    if '制造计划' in a:fusion.compute(a['制造计划'])
    if civil.suggest(a['要求']) or a.get('专业') in civil.PRO or '土木计划' in a:
     print(k,'建筑土木 B01–B16',civil.suggest(a['要求']),file=sys.stderr)
     if '土木计划' in a:civil.validate(a)
@@ -144,6 +148,8 @@ def run(folder,mode):
     continue
    path=Path(row["文件"])
    need(path.is_absolute() and path.stat().st_size>0 and sha(path)==row["摘要"],k+" 交付文件已变化")
+   if a.get('专业') in ('13','14') or '制造计划' in a or '制造复核' in row:
+    fusion.verify(a,row,obj,result.get('用途','final'))
    if a.get('专业') in civil.PRO or '土木计划' in a or '土木复核' in row or civil.suggest(a['要求']):
     need('土木计划' in a and '土木复核' in row,k+' 缺土木计划或复核')
     civil.verify(a,row,obj,result.get('用途','final'))

@@ -1,0 +1,95 @@
+{
+  "project": "DEMO",
+  "example": true,
+  "revision": "R1",
+  "jobs": [
+    {
+      "id": "sample",
+      "op": "cabinet",
+      "params": {
+        "body": [
+          800,
+          1200,
+          450,
+          18,
+          6
+        ],
+        "doors": 2,
+        "door_t": 18,
+        "gap": 2,
+        "usable": [
+          1220,
+          2440
+        ],
+        "kerf": 3,
+        "spec": {
+          "side": {
+            "material": "合成材料",
+            "bands": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "grain": "u",
+            "hardware": {
+              "合成连接件": 2
+            },
+            "drills": [
+              {
+                "face": "A",
+                "origin": "RB",
+                "axis": "v",
+                "u": 31,
+                "v": 41,
+                "count": 2,
+                "pitch": 32,
+                "diameter": 6,
+                "depth": 8,
+                "type": "blind",
+                "edge": 5,
+                "source": "合成孔型"
+              }
+            ]
+          },
+          "deck": {
+            "material": "合成材料",
+            "bands": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "grain": "u",
+            "hardware": {},
+            "drills": []
+          },
+          "door": {
+            "material": "合成材料",
+            "bands": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "grain": "u",
+            "hardware": {},
+            "drills": []
+          },
+          "back": {
+            "material": "合成材料",
+            "bands": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "grain": "u",
+            "hardware": {},
+            "drills": []
+          }
+        }
+      }
+    }
+  ]
+}
