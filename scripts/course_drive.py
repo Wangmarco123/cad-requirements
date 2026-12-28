@@ -28,6 +28,7 @@ def audit(p):
     names = [x['name'] for x in p['shafts']]
     require(all(x.strip() for x in names) and len(set(names)) == len(names), '轴编号')
     ratios, centers = [], {}
+    geometry = {}
     for j, s in enumerate(stages):
         if s['type'] == 'gear':
             z1, z2 = s['teeth']
@@ -35,6 +36,26 @@ def audit(p):
             require(s['standard_external'] is True and 0 <= num(s['beta'], True) < 90, '仅标准无变位外啮合')
             ratios.append(z2/z1)
             centers[str(j)] = num(s['mn'])*(z1+z2)/(2*math.cos(math.radians(s['beta'])))
+        elif s['type'] in ('bevel90', 'worm'):
+            require(s['standard_external'] is True and s['basis'].strip(), '仅标准无变位，须列依据')
+            require('ratio' not in s, '速比从齿数确定，不得重复指定')
+            if s['type'] == 'bevel90':
+                require(num(s['shaftAngle']) == 90 and s['straight'] is True, '仅正交直齿锥齿轮')
+                z1, z2 = s['teeth']
+                require(all(type(z) is int and z > 0 for z in (z1, z2)), '锥齿轮齿数')
+                m = num(s['outerModule'])
+                angle = math.degrees(math.atan2(z1, z2))
+                fields = dict(d1=m*z1, d2=m*z2, delta1=angle, delta2=90-angle,
+                              coneDistance=m*math.hypot(z1, z2)/2)
+            else:
+                require(s['wormDriver'] is True and num(s['shaftAngle']) == 90, '仅正交圆柱蜗杆主动')
+                z1, z2 = s['starts'], s['wheelTeeth']
+                require(all(type(z) is int and z > 0 for z in (z1, z2)), '蜗杆头数或蜗轮齿数')
+                m, q = num(s['axialModule']), num(s['q'])
+                centers[str(j)] = m*(q+z2)/2
+                fields = dict(d1=m*q, d2=m*z2, leadAngle=math.degrees(math.atan2(z1, q)))
+            ratios.append(z2/z1)
+            geometry.update({key+'.'+str(j): val for key, val in fields.items()})
         else:
             require(s['type'] in ('belt','chain','coupling') and s['basis'].strip(), '外传动依据')
             ratios.append(num(s['ratio']))
@@ -51,6 +72,7 @@ def audit(p):
         errors.append('额定功率不足')
     out = dict(ratio=total, efficiency=eff, actualSpeed=speed, requiredKW=power,
                targetKW=f*v/1000/eff, drumTorque=f*d/2000)
+    out.update(geometry)
     for j, x in enumerate(p['shafts']):
         torque = power*30000/(math.pi*rpm)
         for key,val in dict(rpm=rpm,Pin=power,Pout=power*x['eta'],Tin=torque,Tout=torque*x['eta']).items():
