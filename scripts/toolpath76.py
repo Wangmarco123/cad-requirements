@@ -3,7 +3,7 @@ import math,re,hashlib
 from pathlib import Path
 from panel_cut import need,number
 
-def check(p):
+def check(p,motion=None):
  from shapely.geometry import Polygon,LineString,Point
  data=Path(p['file']).read_bytes();pos=p['start']
  radius=number(p['radius']);safe=p['safe'];limit=p['travel'];tol=number(p['sag'])
@@ -61,6 +61,7 @@ def check(p):
   geometry=LineString(pts) if mode>=2 or pos[:2]!=q[:2] else Point(q[:2])
   for g,h in fixtures:
    need(low>h or geometry.distance(g)>radius+err,msg+'刀具扫掠接近夹具')
+  if motion:motion(mode,pts,pos[2],q[2])
   if mode:minutes+=distance/feed;length+=distance
   else:rapid+=distance
   pos=q;n+=1

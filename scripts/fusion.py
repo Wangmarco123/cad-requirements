@@ -9,7 +9,9 @@ from fab_geometry import contours, dependencies, delta
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = json.loads((ROOT / "references/scenes.json").read_text("utf8"))
 import measure76, profiles76, native76, toolpath76
-OPS = dict(
+import stock77
+def curve(p):return peer('model',dict(mode='curve',profile=p,sha256=digest(p)))
+OPS = dict(curve=curve,stock=stock77.simulate,
     profile=profiles76.assembly,loft=profiles76.loft,native=native76.run,path=toolpath76.check,
     cut=cut,
     cabinet=cabinet,
@@ -97,7 +99,7 @@ def peer(role, item):
     if role == "visual" and not (path / "scripts/fab_peer.py").exists():
         path = path / "skills" / PEERS[role]
     f = path / "scripts/fab_peer.py"
-    internal=role=='model' and item.get('mode')=='profile' and not item.get('path')
+    internal=role=='model' and item.get('mode') in ('profile','curve') and not item.get('path')
     h = digest(item['profile']) if internal else sha(item["path"])
     need(item["sha256"] == h, "关联文件已变")
     r = subprocess.run(
@@ -148,6 +150,13 @@ def compute(plan):
             item["revision"] == plan["revision"] and key not in linked,
             "重复联查或版本不符",
         )
+        job=next(j for j in plan['jobs'] if j['id']==link['job'])
+        if job['op']=='stock' and role=='visual':item.update(mode='height',grid=owner['grid'])
+        if job['op']=='curve' and role=='model':item.update(mode='curve',profile=job['params'])
+        if job['op']=='curve' and role=='animation':
+            item['mode']='continuous'
+            traj=json.loads(Path(item['path']).read_text('utf8'))
+            need(all(t['mode']=='step' and any(z['job']==link['job'] and z['role']=='model' and z['item']['id']==item['id'] and z['item']['sha256']==t['moving_sha256'] for z in plan['links']) for t in traj['pairs']),'运动与实体不同版')
         if "profiles" in owner:
             part=owner['profiles'][item['id']]
             if role in ('model','visual'):
@@ -192,7 +201,7 @@ def verify(a, row, obj, mode):
         for code,rows in plan.get('cases',{}).items():
             need(len(out['measured'].get(code,{}))==len(rows),'缺专项实测证据 '+code)
     if a.get("专业") == "13":
-        need(ops & {"cut", "cabinet","profile","loft"}, "缺拆单")
+        need(ops & {"cut", "cabinet","profile","loft","curve"}, "缺拆单")
     if a.get("专业") == "14":
         need("pcb" in ops, "缺PCB")
         if mode=="final":need("native" in ops,"缺原生 ERC/DRC")

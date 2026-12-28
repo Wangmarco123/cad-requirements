@@ -41,13 +41,14 @@ def run(p,allow_findings=False):
    call(cmd+['--format','json','--severity-all','--output',str(target),src.name],root)
    refs[role]=target;refs[role+'_source']=src.name
    raw[role]=json.loads(target.read_text('utf-8-sig'))
-  result=reports(refs)
+  from copper77 import tracks
+  result=reports(refs);result["copper"]=tracks(root/board.name)
   need(before=={f.name:digest(f) for f in files},'验证中工程变化')
   result.update(version=ver,inputs=before)
   if not allow_findings:
-   need(result['erc']==result['drc']==0,'原生报告未清零 '+str(result))
+   need(not result['copper']['contacts'] and result['erc']==result['drc']==0,'原生报告未清零 '+str(result))
    need(sch.with_suffix('.kicad_pro').exists() and '(symbol ' in sch.read_text('utf8') and 'footprint ' in board.read_text('utf8'),'空样例不能放行')
   return result
 if __name__=='__main__':
  r=run(json.loads(Path(sys.argv[1]).read_text('utf-8-sig')),True)
- print(json.dumps(r,ensure_ascii=False));sys.exit(1 if r['erc'] or r['drc'] else 0)
+ print(json.dumps(r,ensure_ascii=False));sys.exit(1 if r['erc'] or r['drc'] or r['copper']['contacts'] else 0)
