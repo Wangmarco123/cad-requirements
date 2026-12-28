@@ -4,6 +4,7 @@ description: 住宅设计、图纸排版、节点图库与跨图联查。闭环�
 ---
 
 ## 住宅专项
+门窗安装大样与建筑连接件使用 scripts/residential_joint.py。详见住宅专项。
 墙身大样、泛水与分栏索引用 scripts/residential_section.py，按住宅专项核对材料、收口和图号。
 住宅立面、家具及构造深化使用 scripts/residential_finish.py，按 references/住宅专项.md 的细部表达核对开启、遮挡、对位与材料层。
 
