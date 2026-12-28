@@ -4,6 +4,7 @@ description: 住宅设计、图纸排版、节点图库与跨图联查。闭环�
 ---
 
 ## 住宅专项
+尺寸、引线、漏件、功能及跨图几何评分整改使用 scripts/residential_geometry.py，先读住宅专项的几何联查段。
 建筑图面评测、自动避让及产品区间校核用 scripts/residential_review.py。见住宅专项。
 门窗安装大样与建筑连接件使用 scripts/residential_joint.py。详见住宅专项。
 墙身大样、泛水与分栏索引用 scripts/residential_section.py，按住宅专项核对材料、收口和图号。
