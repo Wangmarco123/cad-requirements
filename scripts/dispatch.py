@@ -18,6 +18,18 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".housing.json"):
+        import housing, ezdxf
+        try:
+            data=json.loads(p.read_text("utf-8-sig"))
+            totals, issues=housing.audit(data)
+            doc=ezdxf.new("R2010")
+            positions=housing.layout(data,doc)
+            housing.library(doc,data["节点"])
+            return {CAD:{"退出码":int(bool(issues)),"住宅专项":totals,"排版":positions,
+                         "问题":issues,"范围":"输入数据初筛，须另核原图"}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     import fusion
     if p.name.lower().endswith('.fab.json'):
         return {CAD:{'制造初筛':fusion.compute(json.loads(p.read_text('utf-8-sig')))}}
@@ -93,6 +105,8 @@ def run(path,brief):
         result.setdefault(CAD,{}).update({"专业":"08","园林专项":CAT,"需园林计划":True})
     if any(k in str(brief) for k in ('家具拆单','板件拆单','柜体排孔','全屋定制','PCB','KiCad','Gerber','激光切割','外参核查','改版对账')):
         result.setdefault(CAD,{}).update({'制造场景':list(fusion.search(str(brief)))[:10],'制造联查':'references/制造联查.md'})
+    if any(x in brief for x in ("住宅设计","住宅楼","住宅施工图","住宅平面","单元式住宅","多层住宅")):
+        result.setdefault(CAD,{}).update({"住宅专项":"references/住宅专项.md","需住宅复核":True})
     if civil.suggest(brief):
         result.setdefault(CAD,{}).update({'土木专项':civil.suggest(brief),'需土木计划':True})
     scopes=grad_routes({"要求":brief})
