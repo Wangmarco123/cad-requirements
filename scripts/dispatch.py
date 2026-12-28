@@ -18,6 +18,12 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".complex.json"):
+        from residential_complex import compute
+        try:
+            return {CAD:{"退出码":0,"几何复算":compute(json.loads(p.read_text("utf-8-sig")))}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     if p.name.lower().endswith(".sheets.json"):
         import tempfile
         from residential_sheets import compile_set

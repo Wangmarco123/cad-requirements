@@ -102,7 +102,11 @@ def draw(space, view):
     def pt(p):
         return (p[0]+dx,p[1]+dy)
     before=len(space)
-    for cmd,*args in view["对象"]:
+    items=list(view.get("对象",[]))
+    if "复杂构造" in view:
+        from residential_complex import objects
+        items.extend(objects(view["复杂构造"]))
+    for cmd,*args in items:
         if cmd=="线":
             space.add_lwpolyline([pt(p) for p in args],dxfattribs={"layer":"R-LINE"})
         elif cmd in ("墙","框","剖"):
