@@ -120,6 +120,10 @@ def draw(space, view):
         elif cmd=="字":
             p,label,size=args
             text(space,pt(p),label,positive(size)*view["比例"])
+        elif cmd=="细部":
+            from residential_finish import place
+            kind,p,w,h,angle,options=args
+            place(space,kind,pt(p),w,h,angle,layer="R-LINE",**options)
         elif cmd=="节点":
             name,values,p,angle=args
             insert_node(space,name,values,pt(p),angle)

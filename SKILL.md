@@ -4,6 +4,8 @@ description: 住宅设计、图纸排版、节点图库与跨图联查。闭环�
 ---
 
 ## 住宅专项
+住宅立面、家具及构造深化使用 scripts/residential_finish.py，按 references/住宅专项.md 的细部表达核对开启、遮挡、对位与材料层。
+
 异形住宅、墙身材料、特殊楼梯及复杂屋面先读 references/住宅专项.md 复杂住宅段。使用 residential_complex.py 处理非矩形边界、独立材料层、转向梯和屋面分区。另核支承、净高和水力能力。
 
 住宅施工图深化、直接调用节点、实际视图自动排版和打印先读 references/住宅专项.md 后半部分。使用 scripts/residential_sheets.py 生成或绑定实际视图，scripts/residential_plot.py 复核打印。不得把草图占位框、合成参数或未核验的节点作为施工成果。
