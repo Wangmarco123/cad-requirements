@@ -3,6 +3,19 @@ from residential_proof import *
 from shapely.geometry import box
 
 class Proof(unittest.TestCase):
+    def test_counts(self):
+        self.assertEqual(reconcile_counts({1:["a"],2:["b"]},{1:{"b":1},2:{"a":1}}),
+                         {(1,"a"):1,(1,"b"):-1,(2,"b"):1,(2,"a"):-1})
+        self.assertEqual(reconcile_counts({},{"roof":{"w":2}}),{("roof","w"):-2})
+        self.assertFalse(reconcile_counts({1:["x","x"]},{1:{"x":2}}))
+
+    def test_coverage(self):
+        w = dict(a=1,b=1,c=1,d=1)
+        self.assertEqual(coverage(w,dict(a=(True,"p1"),b=(False,"p2"),c=(True," "))),
+                         (25,["c","d"],["b"]))
+        with self.assertRaises(ValueError):
+            coverage(w,dict(x=(True,"p1")))
+
     def test_paths(self):
         for top,ok in [(9.9,False),(6,True)]:
             r=paths(box(0,0,10,10),[box(4,0,6,top)],(2,2),{"A":(8,2)},1,.5)

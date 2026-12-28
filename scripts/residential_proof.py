@@ -124,3 +124,42 @@ def independent(readback,expected,extract,validate):
     if not evidence or fingerprint(readback)!=expected:
         raise ValueError("缺复核证据或版本变化")
     return {"sha256":expected,"observations":evidence}
+
+
+def reconcile_counts(observed, expected):
+    """Compare by level and code. Extra levels and missing types cannot cancel."""
+    from collections import Counter
+    if not expected or not any(expected.values()):
+        raise ValueError("缺预期清单")
+    delta = {}
+    for level in set(expected) | set(observed):
+        items = observed.get(level, [])
+        if isinstance(items, (str, bytes, dict)):
+            raise ValueError("应逐实例传入编号")
+        got = Counter(items)
+        need = expected.get(level, {})
+        for code in set(got) | set(need):
+            n = need.get(code, 0)
+            if type(n) is not int or n < 0 or not code:
+                raise ValueError("无效数量或编号")
+            if got[code] != n:
+                delta[level, code] = got[code] - n
+    return delta
+
+
+def coverage(weights, evidence):
+    """Fixed denominator. Each observation is (True/False/None, evidence locator)."""
+    if not weights or set(evidence) - set(weights):
+        raise ValueError("评分范围错误")
+    missing, failed, passed = [], [], []
+    for key, weight in weights.items():
+        if type(weight) not in (float, int) or not isfinite(weight) or weight <= 0:
+            raise ValueError("无效权重")
+        ok, source = evidence.get(key, (None, ""))
+        if ok is not None and type(ok) is not bool:
+            raise ValueError("无效判定")
+        if ok is None or not isinstance(source, str) or not source.strip():
+            missing.append(key)
+        else:
+            (passed if ok else failed).append(key)
+    return round(100 * sum(weights[k] for k in passed) / sum(weights.values()), 2), missing, failed
