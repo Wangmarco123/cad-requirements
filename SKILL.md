@@ -4,6 +4,8 @@ description: 住宅设计、图纸排版、节点图库与跨图联查。闭环�
 ---
 
 ## 住宅专项
+住宅施工图深化、直接调用节点、实际视图自动排版和打印先读 references/住宅专项.md 后半部分。使用 scripts/residential_sheets.py 生成或绑定实际视图，scripts/residential_plot.py 复核打印。不得把草图占位框、合成参数或未核验的节点作为施工成果。
+
 住宅设计、复绘、排版和改图先读 references/02-建筑装修.md 与 references/住宅专项.md。按 R01–R16 逐项登记，使用 scripts/housing.py 复算并生成草图，复核原图与打印结果。缺资料、未核及差异不得放行。
 
 ## 建筑土木联查

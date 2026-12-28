@@ -18,6 +18,18 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".sheets.json"):
+        import tempfile
+        from residential_sheets import compile_set
+        try:
+            data=json.loads(p.read_text("utf-8-sig"))
+            if "句柄组" in data:
+                return {CAD:{"退出码":1,"未核":"使用 residential_sheets.py 并指定同版 DXF"}}
+            with tempfile.TemporaryDirectory() as folder:
+                log=compile_set(data,Path(folder)/"home.dxf")
+            return {CAD:{"退出码":0,"实际视口":log,"范围":"生成回读，未验证打印及构造"}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     if p.name.lower().endswith(".housing.json"):
         import housing, ezdxf
         try:

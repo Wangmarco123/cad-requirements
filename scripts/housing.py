@@ -162,56 +162,71 @@ def layout(data, doc):
     return placed
 
 
+def insert_node(space, name, values, point=(0,0), angle=0):
+    """按参数复用图块，保留已有同名块。"""
+    import hashlib
+    doc = space.doc
+    values = tuple(values)
+    sig = hashlib.sha256(repr(tuple(map(float,values))).encode()).hexdigest()[:12]
+    key = "HOME_"+name+"_"+sig
+    def put():
+        return space.add_blockref(key,point,dxfattribs={"rotation":angle})
+    if key in doc.blocks:
+        return put()
+    if name not in ("女儿墙","梯步","窗台","地漏","平开门","阳台栏杆"):
+        raise ValueError("未知节点"+name)
+    w, h, t = map(positive, values)
+    if 2*t >= min(w,h):
+        raise ValueError("构造厚度超限")
+    b = doc.blocks.new(key)
+    def rect(x,y,a,c):
+        b.add_lwpolyline([(x,y),(x+a,y),(x+a,y+c),(x,y+c)],close=True)
+    def line(*pts):
+        b.add_lwpolyline(pts)
+    if name == "女儿墙":
+        rect(0,0,w,t)
+        rect(0,t,t,h-t)
+        rect(-t/4,h,1.5*t,t/3)
+        line((t,h/2),(t,t),(w,t))
+    elif name == "梯步":
+        for j in range(3):
+            line((j*w,j*h),(j*w,(j+1)*h),((j+1)*w,(j+1)*h))
+        line((0,-t),(3*w,3*h-t))
+    elif name == "窗台":
+        rect(0,0,w,h)
+        rect(-t,h,w+2*t,t)
+        rect(w/2,h+t,t,h/2)
+    elif name == "地漏":
+        rect(0,0,w,h)
+        for r in (t,t/2):
+            b.add_circle((w/2,h/2),r)
+        for x in (0,w):
+            for y in (0,h):
+                line((x,y),(w/2,h/2))
+    elif name == "平开门":
+        rect(0,0,t,h)
+        rect(w-t,0,t,h)
+        rect(t,h,t,w-2*t)
+        b.add_arc((t,h),w-2*t,0,90)
+    elif name == "阳台栏杆":
+        rect(0,0,w,t)
+        rect(0,h,w,t)
+        for x in (0,(w-t)/2,w-t):
+            rect(x,t,t,h-t)
+    else:
+        raise ValueError("未知节点"+name)
+    return put()
+
+
 def library(doc, sizes):
     unique(sizes)
     m = doc.modelspace()
-    for n, (name, values) in enumerate(sizes.items()):
-        w, h, t = map(positive, values)
-        if 2*t >= min(w,h):
-            raise ValueError("构造厚度超限")
-        b = doc.blocks.new("HOME_"+name)
-        def rect(x,y,a,c):
-            b.add_lwpolyline([(x,y),(x+a,y),(x+a,y+c),(x,y+c)],close=True)
-        def line(*pts):
-            b.add_lwpolyline(pts)
-        if name == "女儿墙":
-            rect(0,0,w,t)
-            rect(0,t,t,h-t)
-            rect(-t/4,h,1.5*t,t/3)
-            line((t,h/2),(t,t),(w,t))
-        elif name == "梯步":
-            for j in range(3):
-                line((j*w,j*h),(j*w,(j+1)*h),((j+1)*w,(j+1)*h))
-            line((0,-t),(3*w,3*h-t))
-        elif name == "窗台":
-            rect(0,0,w,h)
-            rect(-t,h,w+2*t,t)
-            rect(w/2,h+t,t,h/2)
-        elif name == "地漏":
-            rect(0,0,w,h)
-            for r in (t,t/2):
-                b.add_circle((w/2,h/2),r)
-            for x in (0,w):
-                for y in (0,h):
-                    line((x,y),(w/2,h/2))
-        elif name == "平开门":
-            rect(0,0,t,h)
-            rect(w-t,0,t,h)
-            rect(t,h,t,w-2*t)
-            b.add_arc((t,h),w-2*t,0,90)
-        elif name == "阳台栏杆":
-            rect(0,0,w,t)
-            rect(0,h,w,t)
-            for x in (0,(w-t)/2,w-t):
-                rect(x,t,t,h-t)
-        else:
-            raise ValueError("未知节点"+name)
-        m.add_blockref(b.name,(0,0))
     x = -sum(4*w+2*t+1000 for w,h,t in sizes.values())
-    for ref in m.query("INSERT"):
-        w,h,t = sizes[ref.dxf.name[5:]]
+    for name,values in sizes.items():
+        ref = insert_node(m,name,values)
+        w,h,t = values
         ref.dxf.insert = (x+t,0)
-        m.add_text(ref.dxf.name[5:],height=30,dxfattribs={"style":"CN"}).set_placement((x,-t-60))
+        m.add_text(name,height=30,dxfattribs={"style":"CN"}).set_placement((x,-t-60))
         x += max(3*w+2*t,300)+150
 
 
