@@ -18,6 +18,13 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".reducer95.json"):
+        try:
+            from reducer95 import run as review
+            data = review(p)
+            return {CAD:{"退出码":int(bool(data["需复核"])), "减速器双评":data}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     if p.name.lower().endswith((".cycle.json", ".compound.json")):
         try:
             if p.name.lower().endswith(".compound.json"):
