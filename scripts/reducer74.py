@@ -111,11 +111,43 @@ def audit(s):
     return dict(问题=errors,极限间隙=gaps,范围="名义结构及已录入偏差，另核实体、轴承寿命和实际热位移")
 
 
+def spans(doc, rows):
+    need(doc.units == 4 and rows, "需毫米原尺寸模型和测量项")
+    model = doc.modelspace()
+    def point(ref):
+        handle, i = ref
+        e = doc.entitydb[handle]
+        need(e.dxf.owner == model.layout_key and type(i) is int and i >= 0, "非模型对象或顶点无效")
+        need(e.dxftype() in ("LINE","LWPOLYLINE"), "需直线或轻量多段线")
+        if e.dxftype() == "LINE":
+            pts = [e.dxf.start, e.dxf.end]
+        else:
+            pts = list(e.vertices_in_wcs())
+        return pts[i]
+    result = {}
+    for name, axis, start, end, nominal, tol in rows:
+        need(axis in ("x","y") and clean(name) and name not in result, "投影名或方向错误")
+        need(0 <= value(tol) < value(nominal), "跨度或读数差")
+        delta = point(start)-point(end)
+        need(abs(delta.z)<1e-6, "顶点不在同一标高")
+        actual = abs(value(getattr(delta,axis)))
+        result[name] = dict(实测=actual,名义=nominal,符合=abs(actual-nominal)<=tol+1e-8)
+    return result
+
+
 def run(file):
     data=json.loads(Path(file).read_text("utf-8-sig"))
     pdf=Path(file).parent/data["图纸"]
     need(sha256(pdf.read_bytes()).hexdigest()==data["摘要"],"错版")
     result=audit(data) if "轴" in data else {"问题":["仅识读，未核结构"]}
+    if "回读" in data:
+        import ezdxf
+        check = data["回读"]
+        path = Path(file).parent/check["文件"]
+        need(sha256(path.read_bytes()).hexdigest()==check["摘要"], "DXF 与选点记录错版")
+        measured = spans(ezdxf.readfile(path),check["跨度"])
+        result["几何复测"] = measured
+        result["问题"].extend(k+" 跨度不符" for k,v in measured.items() if not v["符合"])
     if data.get("区域"):
         result["轮廓识读"]=recognize(pdf,data["区域"])
         result["问题"].append("逐格复读后另行录入结构参数")

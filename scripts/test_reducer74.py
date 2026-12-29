@@ -38,6 +38,21 @@ class TestReducer74(unittest.TestCase):
         q["轴"]["B"]["横坐标"]=71
         self.assertTrue(any("轴距" in x for x in audit(q)["问题"]))
 
+    def test_hub(self):
+        from reducer74 import spans
+        import ezdxf
+        doc = ezdxf.new(units=4)
+        m = doc.modelspace()
+        a = m.add_line((-21,0),(-21,10)).dxf.handle
+        b = m.add_lwpolyline([(21,0),(21,10)]).dxf.handle
+        rows = [["轮毂","x",[a,0],[b,0],84,.01]]
+        self.assertFalse(spans(doc,rows)["轮毂"]["符合"])
+        rows[0][4] = 42
+        self.assertTrue(spans(doc,rows)["轮毂"]["符合"])
+        rows[0][2][1] = -1
+        with self.assertRaises(ValueError):
+            spans(doc,rows)
+
     def test_outline(self):
         with TemporaryDirectory() as tmp:
             p=Path(tmp)/"test.pdf"
