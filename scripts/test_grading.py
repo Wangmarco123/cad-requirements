@@ -3,6 +3,18 @@ from grading import check
 
 
 class TestGrade(unittest.TestCase):
+    def test_park(self):
+        from grading import park
+        self.assertEqual(park(6,1.5,frozen=True), ([],[]))
+        self.assertEqual(park(2,2,approach=True), ([],[]))
+        self.assertTrue(park(3,1,approach=True)[0])
+        self.assertTrue(park(4,1,main=True,steps=True)[0])
+        self.assertTrue(park(5,2,frozen=True)[1])
+        self.assertTrue(park(0,0)[0])
+        self.assertEqual(len(park(7,5,frozen=True)[0]),2)
+        with self.assertRaises(ValueError):
+            park(float("nan"),1)
+
     def test_network(self):
         args = [(180, 120), (360, 240), 1, 500]
         a = ("P", "Q", 2, 1.8, "坡", 10, 2)

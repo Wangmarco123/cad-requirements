@@ -28,3 +28,25 @@ def check(frame, paper, metres_per_unit, scale, rows):
         if high <= low or abs(high-low-delta) > 0.0005:
             raise ValueError("方向或高差不符")
     return nodes
+
+
+def park(longitudinal, cross, *, frozen=False, permeable=False,
+         main=False, steps=False, approach=False):
+    """园路坡度绝对值，百分数。返回违反项与偏离建议项。"""
+    for val in (longitudinal, cross):
+        if not math.isfinite(val) or val < 0:
+            raise ValueError("坡度须为非负有限数")
+    errors, notes = [], []
+    if main and steps:
+        errors.append("主路设阶")
+    if frozen and longitudinal > 6:
+        errors.append("冰雪地区纵坡超过6%")
+    if approach and longitudinal > 2:
+        errors.append("较陡路接广场缓坡段超过2%")
+    if cross > 4:
+        errors.append("横坡超过4%")
+    if not (cross or longitudinal):
+        errors.append("纵横同零")
+    if not 1 <= cross <= (1.5 if frozen or permeable else 2):
+        notes.append("偏离横坡推荐范围")
+    return errors, notes
