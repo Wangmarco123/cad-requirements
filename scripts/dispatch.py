@@ -18,6 +18,14 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".cycle.json"):
+        try:
+            from mechanism_cycle import run as simulate
+            data=simulate(p)
+            frames=data.pop("帧")
+            return {CAD:{"退出码":int(bool(data["问题"])),"帧数":len(frames),"全周期":data}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     if p.name.lower().endswith(".kinematic.json"):
         try:
             from kinematic_review import evaluate
@@ -32,6 +40,12 @@ def run(path,brief):
     mechanism = any(k in p.stem+brief for k in ("机构简图","运动循环简图","传动方案简图","运动简图"))
     if mechanism:
         result[CAD]={"专项":"references/机构运动简图.md","未核":"须提交同版 .kinematic.json 双评记录","退出码":1}
+        if routes(p)==[VIS] or p.suffix.lower()==".pdf":
+            try:
+                from mechanism_scan import scan
+                result[CAD]["运动副候选"]=list(scan(p))
+            except Exception as exc:
+                result[CAD]["识别未完成"]=str(exc)
         if routes(p)==[VIS]:
             return result
     if p.name.lower().endswith(".complex.json"):
@@ -130,7 +144,7 @@ def run(path,brief):
             continue
         try:
             task=subprocess.run([sys.executable,'-B','-X','utf8',str(script),brief if name==VIS else str(p)],capture_output=True,timeout=1800)
-            result[name]={'退出码':task.returncode,'初筛':json.loads(task.stdout or task.stderr)}
+            result.setdefault(name,{}).update({'退出码':task.returncode,'初筛':json.loads(task.stdout or task.stderr)})
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:
             result[name]={'未核':type(e).__name__}
     if mechanism:
