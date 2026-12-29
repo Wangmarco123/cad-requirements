@@ -93,6 +93,7 @@ description: 扫描剖视联查、斜轴与装配附件。课程设计图册、�
 直齿锥齿轮、蜗杆课设和装配图改错另查[第二版课设](references/课程传动复核.md#第二版课设)。涉及减速器课设、传动装置说明书、轴系草图或答辩，先读[课程传动复核](references/课程传动复核.md)，按任务书选用 scripts/course_drive.py。逐轴区分输入输出、实选与理论值，联查总装、零件、说明书、润滑和极限间隙。未实测不得放行。
 
 ## 减速器制图
+轮廓文字或内部轴系复核时按 references/减速器制图.md 先跑 .reducer74.json，再按 .reducer95.json 审图。
 减速器课程装配、齿轮轴、轴与齿轮套图执行 references/减速器制图.md 的逐页双评，scripts/dispatch.py 接收 .reducer95.json。两人逐页至少 95，缺证、混版及实质冲突独立拦截。
 
 圆锥齿轮测绘先读[相交轴专项](references/bevel.md)，按适用范围运行 scripts/bevel.py，记录逐图实测和人工项。

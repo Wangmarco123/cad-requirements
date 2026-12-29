@@ -18,6 +18,13 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".reducer74.json"):
+        try:
+            from reducer74 import run as inspect
+            data = inspect(p)
+            return {CAD:{"退出码":int(bool(data["问题"])),"轴系":data}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
     if p.name.lower().endswith(".reducer95.json"):
         try:
             from reducer95 import run as review
