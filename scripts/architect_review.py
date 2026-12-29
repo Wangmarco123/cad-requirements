@@ -87,3 +87,32 @@ def adjudicate(private, reviews, weights, author, limit=5):
             marks.append(sum(points[k]*w for k,w in weights.items())/sum(weights.values()))
         results[source] = (marks, None if max(marks)-min(marks)>limit else min(marks))
     return results
+
+
+def panel_gate(digest, sheets, maxima, panel, threshold=95, gap=5):
+    """panel: reviewer -> (bundle sha256, {sheet: (marks, reason, unresolved)})"""
+    if (len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest)
+            or not sheets or len(set(sheets))!=len(sheets)
+            or not 0<=threshold<=100 or not 0<=gap<=100):
+        raise ValueError("版本、页序或评分范围")
+    if (len(panel)!=2 or not all(i.strip() for i in panel)
+            or len({i.strip().casefold() for i in panel})!=2):
+        raise ValueError("须有两个独立身份")
+    if any(type(n) not in (float,int) or not 0<n<=100 for n in maxima) or sum(maxima)!=100:
+        raise ValueError("分值结构")
+    totals = {key:[] for key in sheets}
+    pending = set()
+    for version,rows in panel.values():
+        if version!=digest or set(rows)!=set(sheets):
+            raise ValueError("混版或漏页")
+        for key,(marks,note,hold) in rows.items():
+            if (len(marks)!=len(maxima) or not note.strip() or type(hold) is not bool
+                    or any(type(x) not in (int,float) or not 0<=x<=m for x,m in zip(marks,maxima))):
+                raise ValueError("分项、意见或保留状态")
+            totals[key].append(sum(marks))
+            if hold:
+                pending.add(key)
+    for key,marks in totals.items():
+        if min(marks)<threshold or max(marks)-min(marks)>gap:
+            pending.add(key)
+    return totals, [k for k in sheets if k in pending]

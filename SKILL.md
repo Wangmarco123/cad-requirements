@@ -4,6 +4,7 @@ description: 扫描剖视联查、斜轴与装配附件。课程设计图册、�
 ---
 
 ## 住宅专项
+多轮盲审用 architect_review.panel_gate 按同版每张最低分验收，记录未达项，教师实际成绩另列。
 建筑师审图按住宅专项人工审阅段，scripts/architect_review.py 用于立面、使用区、线重及匿名双评。
 课程范围和工程风险分列，逐层洞口数量对账及有据计分见住宅专项和 residential_proof.py。
 按 references/住宅专项.md 用 scripts/residential_proof.py 复算住宅通行、净空、洞口和排水，独立取证。
