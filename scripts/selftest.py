@@ -2,7 +2,8 @@ from pathlib import Path
 import sys,json,tempfile,subprocess,hashlib,zipfile
 import pymupdf as pdf
 script=Path(__file__).resolve().parent
-subprocess.run([sys.executable,"-B",str(script/"test_mechanism_cycle.py")],check=True)
+for test in ("test_compound_motion.py", "test_mechanism_cycle.py"):
+    subprocess.run([sys.executable,"-B",str(script/test)],check=True)
 subprocess.run([sys.executable,"-B",str(script/"test_kinematic_review.py")],check=True)
 subprocess.run([sys.executable,"-B",str(script/"test_architect_review.py")],check=True)
 subprocess.run([sys.executable,"-B",str(script/"test_residential_proof.py")],check=True)

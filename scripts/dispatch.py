@@ -18,9 +18,12 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
-    if p.name.lower().endswith(".cycle.json"):
+    if p.name.lower().endswith((".cycle.json", ".compound.json")):
         try:
-            from mechanism_cycle import run as simulate
+            if p.name.lower().endswith(".compound.json"):
+                from compound_motion import run as simulate
+            else:
+                from mechanism_cycle import run as simulate
             data=simulate(p)
             frames=data.pop("帧")
             return {CAD:{"退出码":int(bool(data["问题"])),"帧数":len(frames),"全周期":data}}

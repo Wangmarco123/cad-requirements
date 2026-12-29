@@ -4,6 +4,7 @@ description: 扫描剖视联查、斜轴与装配附件。课程设计图册、�
 ---
 
 ## 总体方案机构运动简图
+复杂多杆、偏心盘凸轮、定轴外齿轮、外槽轮先按 references/机构运动简图.md 复核扫描类型候选，用 scripts/dispatch.py 读取 .compound.json。逐帧检查不得代替连续干涉证明。
 扫描图按 references/机构运动简图.md 先提取候选再逐件定副，禁止图线相交即定铰。对心曲柄滑块用 .cycle.json 做全周仿真及分层扫掠包络，区间待细分不得通过。
 机构简图、传动方案简图先读 references/机构运动简图.md。按输入到执行件逐支路追踪，复算中心距、核对运动副和明细，独立匿名双评逐页均须至少 95 分。用 scripts/dispatch.py 读取 .kinematic.json，未取证不放行。
 

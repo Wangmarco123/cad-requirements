@@ -127,4 +127,65 @@ def scan(path,width=2200):
             k=min(width/p.rect.width,3000/p.rect.height)
             pix=p.get_pixmap(matrix=pymupdf.Matrix(k,k),colorspace=pymupdf.csGRAY,alpha=False)
             gray=np.frombuffer(pix.samples,np.uint8).reshape(pix.height,pix.width)
-            yield dict(页=i+1,像素=[pix.width,pix.height],候选=extract(gray),状态="按左上角像素复核，非连接证明")
+            objects = extract(gray)
+            yield dict(页=i+1,像素=[pix.width,pix.height],候选=objects,机构线索=classify(gray, objects),状态="按左上角像素复核，非连接证明")
+
+def classify(gray, objects):
+    """Proposals only. IDs index the original list, starting at zero."""
+    nodes = {i: (int(o["x"]),int(o["y"]),int(o["r"])) for i,o in enumerate(objects) if "r" in o}
+    ink = cv2.dilate((gray < 155).astype(np.uint8), np.ones((3,3),np.uint8))
+    results = []
+    edges = {i:set() for i in nodes}
+
+    def add(kind, ids, rule):
+        results.append(dict(候选类型=kind,零起索引=list(ids),依据=rule))
+
+    def coverage(x,y,X,Y):
+        u = np.linspace(x,X,60).round().astype(int)
+        v = np.linspace(y,Y,60).round().astype(int)
+        h,w = gray.shape
+        if min(u)<0 or max(u)>=w or min(v)<0 or max(v)>=h:
+            return 0
+        return ink[v,u].mean()
+
+    for i,(x,y,r) in nodes.items():
+        for j,(X,Y,R) in nodes.items():
+            if j <= i:
+                continue
+            d = math.hypot(X-x,Y-y)
+            if abs(d-r-R) <= max(2,.055*(r+R)):
+                add("外啮合齿轮",(i,j),"两轮近外切，复核轮齿")
+            if .08*max(r,R) < d < .85*max(r,R)-min(r,R):
+                add("偏心盘凸轮",(i,j),"内孔偏心，复核滚子")
+            if d > 1.2*(r+R):
+                u,v = (X-x)/d,(Y-y)/d
+                if coverage(x+r*u,y+r*v,X-R*u,Y-R*v) > .78:
+                    edges[i].add(j)
+                    edges[j].add(i)
+        if r >= 14:
+            rays = []
+            for deg in range(360):
+                t = math.radians(deg)
+                u,v = math.cos(t),math.sin(t)
+                def spoke(h):
+                    return coverage(x+.42*r*u-h*v,y+.42*r*v+h*u,x+.96*r*u-h*v,y+.96*r*v+h*u)
+                rays.append(spoke(0)<.55 and any(min(spoke(h),spoke(-h))>.82 for h in range(3,int(r*.24)+1,2)))
+            for n in range(3,9):
+                if any(all(rays[round(k+360*j/n)%360] for j in range(n)) for k in range(360//n)):
+                    add("间歇槽轮",[i],f"{n}向等分径向线，复核槽宽与锁止")
+                    break
+    seen = set()
+    for i in nodes:
+        if i in seen:
+            continue
+        group = set()
+        stack = [i]
+        while stack:
+            k = stack.pop()
+            if k not in group:
+                group.add(k)
+                stack.extend(edges[k])
+        seen.update(group)
+        if len(group) >= 4:
+            add("多杆机构",sorted(group),"四个以上中心有连续线段连接")
+    return results
