@@ -18,6 +18,22 @@ def run(path,brief):
     p=Path(path).resolve(strict=True)
     if not p.is_file():raise ValueError('仅接收单个文件')
     result={}
+    if p.name.lower().endswith(".kinematic.json"):
+        try:
+            from kinematic_review import evaluate
+            data=json.loads(p.read_text("utf-8-sig"))
+            target=(p.parent/data["图纸"]).resolve(strict=True)
+            if target.parent!=p.parent or target.suffix.lower()!=".pdf":
+                raise ValueError("使用同目录匿名 PDF")
+            report=evaluate(data,target)
+            return {CAD:{"退出码":int(bool(report["整改页"])),"运动简图":report}}
+        except Exception as exc:
+            return {CAD:{"退出码":1,"未核":str(exc)}}
+    mechanism = any(k in p.stem+brief for k in ("机构简图","运动循环简图","传动方案简图","运动简图"))
+    if mechanism:
+        result[CAD]={"专项":"references/机构运动简图.md","未核":"须提交同版 .kinematic.json 双评记录","退出码":1}
+        if routes(p)==[VIS]:
+            return result
     if p.name.lower().endswith(".complex.json"):
         from residential_complex import compute
         try:
@@ -117,6 +133,16 @@ def run(path,brief):
             result[name]={'退出码':task.returncode,'初筛':json.loads(task.stdout or task.stderr)}
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:
             result[name]={'未核':type(e).__name__}
+    if mechanism:
+        if p.suffix.lower()==".pdf":
+            import pymupdf
+            try:
+                with pymupdf.open(p) as doc:
+                    result[CAD]["有图像且无文字层页"]=[page.number+1 for page in doc
+                        if not page.get_text().strip() and page.get_images()]
+            except Exception as exc:
+                result[CAD]["读取失败"]=str(exc)
+        result[CAD].update({"专项":"references/机构运动简图.md","需双评":True,"退出码":1})
     from specialties import suggest
     from landscape import garden,CAT
     if garden(brief):
