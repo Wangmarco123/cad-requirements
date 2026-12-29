@@ -4,6 +4,7 @@ description: 扫描剖视联查、斜轴与装配附件。课程设计图册、�
 ---
 
 ## 住宅专项
+建筑师审图按住宅专项人工审阅段，scripts/architect_review.py 用于立面、使用区、线重及匿名双评。
 课程范围和工程风险分列，逐层洞口数量对账及有据计分见住宅专项和 residential_proof.py。
 按 references/住宅专项.md 用 scripts/residential_proof.py 复算住宅通行、净空、洞口和排水，独立取证。
 尺寸、引线、漏件、功能及跨图几何评分整改使用 scripts/residential_geometry.py，先读住宅专项的几何联查段。
