@@ -147,12 +147,16 @@ def run(file):
         need(sha256(path.read_bytes()).hexdigest()==check["摘要"], "DXF 与选点记录错版")
         doc = ezdxf.readfile(path)
         measured = spans(doc,check["跨度"]) if "跨度" in check else {}
-        need(measured or check.get("轴系剖面"), "缺回读检测项")
+        need(measured or check.get("油标尺") or check.get("轴系剖面"), "缺回读检测项")
         if "轴系剖面" in check:
             from gear_section import section
             report = section(doc,check["轴系剖面"])
             result["轴系剖面"] = report
             result["问题"].extend(report["问题"])
+        if "油标尺" in check:
+            from oil_gauge import gauge
+            result["油标尺"] = gauge(doc,check["油标尺"])
+            result["问题"].extend(result["油标尺"]["问题"])
         result["几何复测"] = measured
         result["问题"].extend(k+" 跨度不符" for k,v in measured.items() if not v["符合"])
     if data.get("区域"):
