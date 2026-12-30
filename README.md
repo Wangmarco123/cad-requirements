@@ -1,5 +1,7 @@
 # CAD Requirements · CAD 与三维项目核查技能
 
+[输送机械](references/输送机械.md) 支持水平带式、双链刮板、逐级链驱动辊道的参数复算、原生几何检查与逐对象复核。
+
 [建筑返图全图接线初筛、总图与立剖面复核](references/建筑接线.md)
 
 [自动化机械、输送设备、同步带传动、双曲柄运动学、PLC 梯形图及机电联查](references/mechatronics.md) · [合成输入](examples/mechatronics.json) · [电控专项](references/06-电气控制.md)

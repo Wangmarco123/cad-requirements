@@ -38,6 +38,7 @@ def run(folder,mode):
  import plough
  import graduation_design as grad
  import arm_audit
+ import conveyor
  import civil_suite as civil
  import fusion
  if mode=="plan":
@@ -48,6 +49,9 @@ def run(folder,mode):
    if civil.suggest(a['要求']) or a.get('专业') in civil.PRO or '土木计划' in a:
     print(k,'建筑土木 B01–B16',civil.suggest(a['要求']),file=sys.stderr)
     if '土木计划' in a:civil.validate(a)
+   if conveyor.applies(a) or any(t in a["要求"] for t in ("带式输送机","皮带输送机","刮板链输送机","滚筒链输送机","动力辊道")):
+    print(k,"输送机械 见 references/输送机械.md，整机设计登记输送计划，单件按适用特征核查",file=sys.stderr)
+    if "输送计划" in a:conveyor.validate(a)
    if plough.applies(a):
     print(k,"铧式犁曲面，登记犁体计划与逐对象犁体复核",file=sys.stderr)
     if "犁体计划" in a:plough.calculate(a["犁体计划"])
@@ -120,6 +124,9 @@ def run(folder,mode):
   rules=a.get("图面检查",{})
   need(isinstance(rules,dict) and set(rules)<=set(a["对象"]),"图面检查对象不匹配 "+k)
   need(set(result["核对"][k])==set(a["对象"]),"交付对象不匹配 "+k)
+  if conveyor.applies(a) or any("输送复核" in r for r in result["核对"][k].values()):
+   need("输送计划" in a,k+" 缺输送计划")
+   conveyor.verify(a,result["核对"][k])
   if plough.applies(a) or any("犁体复核" in r for r in result["核对"][k].values()):
    plough.verify(a,result["核对"][k])
   if arm_audit.applies(a) or any("机械臂复核" in r for r in result["核对"][k].values()):
