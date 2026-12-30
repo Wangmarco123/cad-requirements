@@ -145,7 +145,14 @@ def run(file):
         check = data["回读"]
         path = Path(file).parent/check["文件"]
         need(sha256(path.read_bytes()).hexdigest()==check["摘要"], "DXF 与选点记录错版")
-        measured = spans(ezdxf.readfile(path),check["跨度"])
+        doc = ezdxf.readfile(path)
+        measured = spans(doc,check["跨度"]) if "跨度" in check else {}
+        need(measured or check.get("轴系剖面"), "缺回读检测项")
+        if "轴系剖面" in check:
+            from gear_section import section
+            report = section(doc,check["轴系剖面"])
+            result["轴系剖面"] = report
+            result["问题"].extend(report["问题"])
         result["几何复测"] = measured
         result["问题"].extend(k+" 跨度不符" for k,v in measured.items() if not v["符合"])
     if data.get("区域"):
