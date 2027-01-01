@@ -49,6 +49,11 @@ def run(folder,mode):
    if civil.suggest(a['要求']) or a.get('专业') in civil.PRO or '土木计划' in a:
     print(k,'建筑土木 B01–B16',civil.suggest(a['要求']),file=sys.stderr)
     if '土木计划' in a:civil.validate(a)
+   if "网带" in a["要求"] or "网带计划" in a:
+    print(k,"网带传动 见 references/网带传动.md",file=sys.stderr)
+    if "网带计划" in a:
+     import mesh_drive
+     mesh_drive.check(**a["网带计划"])
    if conveyor.applies(a) or any(t in a["要求"] for t in ("带式输送机","皮带输送机","刮板链输送机","滚筒链输送机","动力辊道")):
     print(k,"输送机械 见 references/输送机械.md，整机设计登记输送计划，单件按适用特征核查",file=sys.stderr)
     if "输送计划" in a:conveyor.validate(a)
